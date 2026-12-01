@@ -8,7 +8,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Parse JSON and URL-encoded bodies
+// Parse JSON and URL-encoded request bodies
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
@@ -20,9 +20,96 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok', uptime: process.uptime() });
 });
 
-// Serve index.html on root route
+// Serve index.html on the root route
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+// Server-side OCR / Vision screenshot analysis endpoint
+app.post('/api/vision/analyze', async (req, res) => {
+  try {
+    const {
+      observation = '',
+      evidence = '',
+      screenshots = []
+    } = req.body || {};
+
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(200).json({
+        ok: false,
+        reason: 'missing_api_key',
+        message: 'Set GEMINI_API_KEY in Render environment variables to run server-side vision/OCR analysis.'
+      });
+    }
+
+    const parts = [
+      {
+        text: [
+          'You are a senior Dollar General QA engineer performing OCR and visual defect inspection on uploaded screenshots.',
+          'Extract visible UI text, error messages, screen/page names, badges, prices, coupons/rewards/DG Cash/ERC/DoorDash details, and discrepancies.',
+          'Return ONLY valid JSON with keys: {"shortTitle": string, "extractedText": string, "detectedPage": string, "refinedActual": string}.',
+          'Keep shortTitle under 12 words.',
+          `Existing Observation: ${observation || 'None'}`,
+          `URL / Log Context: ${evidence || 'None'}`
+        ].join('\n')
+      }
+    ];
+
+    if (Array.isArray(screenshots)) {
+      for (const shot of screenshots.slice(0, 3)) {
+        if (!shot || typeof shot.dataUrl !== 'string') continue;
+        const match = shot.dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
+        if (match) {
+          parts.push({
+            inlineData: {
+              mimeType: match[1],
+              data: match[2]
+            }
+          });
+        }
+      }
+    }
+
+    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(geminiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json' }
+      })
+    });
+
+    if (!response.ok) {
+      const errBody = await response.text().catch(() => '');
+      return res.status(response.status).json({
+        ok: false,
+        error: 'Gemini Vision API request failed.',
+        details: errBody
+      });
+    }
+
+    const data = await response.json();
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const parsed = JSON.parse(rawText);
+
+    return res.status(200).json({
+      ok: true,
+      analysis: {
+        shortTitle: parsed.shortTitle || '',
+        extractedText: parsed.extractedText || '',
+        detectedPage: parsed.detectedPage || '',
+        refinedActual: parsed.refinedActual || ''
+      }
+    });
+  } catch (err) {
+    console.error('Error in /api/vision/analyze:', err);
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'Failed to analyze screenshot with OCR/vision.'
+    });
+  }
 });
 
 // Jira defect creation proxy endpoint
@@ -46,7 +133,7 @@ app.post('/api/jira/create-bug', async (req, res) => {
     const jiraApiToken = process.env.JIRA_API_TOKEN;
     const jiraProjectKey = process.env.JIRA_PROJECT_KEY || 'DGQA';
 
-    // If Jira credentials are configured in Render environment variables, forward to Jira Cloud REST API
+    // Forward to Jira Cloud REST API when credentials are configured in environment variables
     if (jiraBaseUrl && jiraEmail && jiraApiToken) {
       const authHeader = Buffer.from(`${jiraEmail}:${jiraApiToken}`).toString('base64');
       const normalizedBaseUrl = jiraBaseUrl.replace(/\/+$/, '');
@@ -103,7 +190,7 @@ app.post('/api/jira/create-bug', async (req, res) => {
       });
     }
 
-    // Fallback response when Jira env vars are not yet set
+    // Dry-run response when Jira environment variables are not configured
     return res.status(200).json({
       ok: true,
       mode: 'dry-run',

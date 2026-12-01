@@ -3,22 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DG Enterprise QA Bug Generator</title>
+  <title>DG Enterprise QA Bug &amp; Test Case Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <script>
     tailwind.config = {
       darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
-          colors: {
-            obsidian: '#05070c',
-            midnight: '#0a0f1d',
-            cobalt: '#1d4ed8',
-            electric: '#3b82f6'
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
           }
         }
       }
@@ -30,361 +28,416 @@
     }
     body {
       background:
-        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.22), transparent 42%),
-        radial-gradient(circle at 88% 12%, rgba(14, 165, 233, 0.14), transparent 38%),
-        #05070c;
+        radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.24), transparent 40%),
+        radial-gradient(circle at 88% 6%, rgba(14, 165, 233, 0.14), transparent 36%),
+        #05070d;
       color: #f1f5f9;
       min-height: 100vh;
       overflow-x: hidden;
     }
     .glass-card {
-      background: linear-gradient(180deg, rgba(13, 20, 38, 0.92) 0%, rgba(7, 11, 22, 0.96) 100%);
+      background: linear-gradient(180deg, rgba(13, 21, 41, 0.92) 0%, rgba(7, 11, 22, 0.96) 100%);
       border: 1px solid rgba(59, 130, 246, 0.22);
-      box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(147, 197, 253, 0.12);
+      box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(147, 197, 253, 0.12);
       backdrop-filter: blur(14px);
     }
-    .btn-primary-blue {
-      position: relative;
-      overflow: hidden;
+    .btn-primary {
       background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 55%, #1e40af 100%);
       box-shadow: 0 6px 20px -4px rgba(37, 99, 235, 0.55);
-      transition: transform 0.16s ease, box-shadow 0.2s ease, filter 0.2s ease;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, filter 0.2s ease;
     }
-    .btn-primary-blue::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: -120%;
-      width: 65%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28), transparent);
-      transition: left 0.5s ease;
-    }
-    .btn-primary-blue:hover::after {
-      left: 140%;
-    }
-    .btn-primary-blue:hover {
+    .btn-primary:hover:not(:disabled) {
       transform: translateY(-1px);
-      box-shadow: 0 10px 26px -4px rgba(59, 130, 246, 0.7);
+      box-shadow: 0 10px 26px -4px rgba(59, 130, 246, 0.72);
       filter: brightness(1.06);
     }
-    .btn-primary-blue:active {
-      transform: translateY(0);
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
-    .chip-blue {
-      transition: all 0.16s ease;
+    .chip-btn {
+      transition: all 0.15s ease;
     }
-    .chip-blue:hover {
+    .chip-btn:hover {
       border-color: rgba(96, 165, 250, 0.65);
       background-color: rgba(37, 99, 235, 0.18);
       transform: translateY(-1px);
     }
-    textarea.jira-output {
-      scrollbar-width: thin;
-      scrollbar-color: rgba(59, 130, 246, 0.45) rgba(10, 15, 29, 0.6);
+    .custom-scroll::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(10, 16, 32, 0.7);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(59, 130, 246, 0.45);
+      border-radius: 999px;
     }
   </style>
 </head>
 <body class="antialiased selection:bg-blue-500/30 selection:text-blue-200">
-  <!-- Toast / Status Banner (replaces alert/confirm) -->
-  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-blue-400/40 bg-slate-950/95 px-4 py-3 text-xs font-medium text-blue-100 shadow-2xl">
+  <!-- Toast Banner (never uses alert) -->
+  <div id="toastBanner" class="fixed bottom-4 right-4 z-50 hidden max-w-sm rounded-xl border border-blue-400/40 bg-slate-950/95 px-4 py-3 text-xs font-semibold text-blue-100 shadow-2xl">
     <span id="toastMessage"></span>
   </div>
 
   <!-- Top Navigation Header -->
   <header class="sticky top-0 z-30 border-b border-blue-500/20 bg-slate-950/85 backdrop-blur-xl">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-3">
-        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-400/40 bg-gradient-to-br from-blue-600/35 to-slate-900 text-lg font-extrabold text-blue-300 shadow-inner">
+        <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-400/40 bg-gradient-to-br from-blue-600/35 to-slate-900 text-base font-extrabold text-blue-300">
           DG
         </div>
         <div>
           <div class="flex flex-wrap items-center gap-2">
-            <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">DG Enterprise QA Bug Generator</h1>
-            <span class="rounded-full border border-blue-400/30 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-300">
-              Blue & Black Dark Mode
+            <h1 class="text-sm font-bold tracking-tight text-white sm:text-base">DG Enterprise QA Bug &amp; Test Case Studio</h1>
+            <span class="rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+              OCR + Image Recognizer + 50-Scenario QA Engine
             </span>
           </div>
-          <p class="text-xs text-slate-400">
-            Context-aware Dollar General App & Web defect builder • Non-mandatory FFM • Multi-label triage & Bookmarklet
+          <p class="text-[11px] text-slate-400">
+            10/10 QA Reasoning • Image Column (OCR + Visual Bug Matcher) • Test Case Enhancer • Non-Mandatory FFM
           </p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="openBookmarkletModal()" class="chip-blue rounded-xl border border-blue-500/35 bg-blue-950/50 px-3 py-2 text-xs font-semibold text-blue-200">
+        <button type="button" onclick="toggleImageColumn()" class="chip-btn rounded-xl border border-cyan-400/40 bg-cyan-950/50 px-3 py-2 text-xs font-semibold text-cyan-200">
+          🖼️ Image Column
+        </button>
+        <button type="button" onclick="openModal('bookmarkletModal')" class="chip-btn rounded-xl border border-blue-500/35 bg-blue-950/50 px-3 py-2 text-xs font-semibold text-blue-200">
           🐞 Chrome Bookmarklet
         </button>
-        <button type="button" onclick="openProxyModal()" class="chip-blue rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200">
-          ⚙️ Jira Proxy (server.js)
+        <button type="button" onclick="openModal('apiKeyModal')" class="chip-btn rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-200">
+          🔑 Optional Gemini Key
         </button>
-        <button type="button" onclick="resetAllForm()" class="chip-blue rounded-xl border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-xs font-semibold text-slate-300">
-          Reset
+        <button type="button" onclick="resetWorkspace()" class="chip-btn rounded-xl border border-slate-700/80 bg-slate-900/60 px-3 py-2 text-xs font-semibold text-slate-300">
+          Reset All
         </button>
       </div>
     </div>
   </header>
 
-  <main class="mx-auto max-w-6xl space-y-5 px-4 py-5 sm:px-6 sm:py-6">
-    <!-- Build & Metadata Strip -->
+  <main class="mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+    <!-- Environment, Store & Context Controls -->
     <section class="glass-card rounded-2xl p-4 sm:p-5">
       <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
         <div>
           <label for="androidBuild" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Android Build</label>
-          <input id="androidBuild" type="text" value="16.1.345" oninput="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400" />
+          <input id="androidBuild" type="text" value="16.1.345" oninput="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400" />
         </div>
         <div>
           <label for="iosBuild" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">iOS Build</label>
-          <input id="iosBuild" type="text" value="16.1.345" oninput="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400" />
+          <input id="iosBuild" type="text" value="16.1.345" oninput="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400" />
         </div>
         <div>
-          <label for="webEnv" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Web / Environment</label>
-          <select id="webEnv" onchange="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400">
+          <label for="webEnv" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Environment</label>
+          <select id="webEnv" onchange="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400">
             <option value="Stage (stage.dollargeneral.com)" selected>Stage (stage.dollargeneral.com)</option>
             <option value="QA (qa.dollargeneral.com)">QA (qa.dollargeneral.com)</option>
             <option value="Prod (www.dollargeneral.com)">Prod (www.dollargeneral.com)</option>
           </select>
         </div>
         <div>
-          <label for="reproRate" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Reproducibility</label>
-          <select id="reproRate" onchange="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400">
-            <option value="Consistent" selected>Consistent</option>
-            <option value="Intermittent">Intermittent</option>
-            <option value="Once">Once</option>
-          </select>
-        </div>
-        <div>
           <label for="userMode" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">User Context</label>
-          <select id="userMode" onchange="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400">
-            <option value="Auto-Detect" selected>Auto-Detect from Input</option>
+          <select id="userMode" onchange="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400">
+            <option value="Auto-Detect" selected>Auto-Detect</option>
             <option value="Signed-In Member">Signed-In Member</option>
             <option value="Guest User">Guest User</option>
             <option value="New Registration">New Registration</option>
           </select>
         </div>
+        <div>
+          <label for="ffmMode" class="mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">FFM Logic</label>
+          <select id="ffmMode" onchange="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400">
+            <option value="Smart (Only when needed)" selected>Smart (Non-Mandatory)</option>
+            <option value="Delivery">Delivery</option>
+            <option value="In-Store">In-Store</option>
+            <option value="Direct / No FFM">Direct (No Store Pick)</option>
+          </select>
+        </div>
       </div>
 
-      <!-- Platforms & Store Toggle Row -->
       <div class="mt-4 flex flex-col gap-3 border-t border-blue-500/15 pt-4 md:flex-row md:items-center md:justify-between">
         <div class="flex flex-wrap items-center gap-2">
           <span class="mr-1 text-xs font-semibold text-slate-300">Platforms:</span>
-          <button id="plat-Web" type="button" onclick="togglePlatform('Web')" class="rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200 transition">✅ Web</button>
-          <button id="plat-iOS" type="button" onclick="togglePlatform('iOS')" class="rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200 transition">✅ iOS</button>
-          <button id="plat-Android" type="button" onclick="togglePlatform('Android')" class="rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200 transition">✅ Android</button>
+          <button id="plat-Web" type="button" onclick="togglePlatform('Web')" class="rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200">✅ Web</button>
+          <button id="plat-iOS" type="button" onclick="togglePlatform('iOS')" class="rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200">✅ iOS</button>
+          <button id="plat-Android" type="button" onclick="togglePlatform('Android')" class="rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200">✅ Android</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-xs font-semibold text-slate-300">Store / Fulfillment:</span>
-          <select id="storeType" onchange="refreshBugOutput()" class="rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-400">
-            <option value="AI Store & Omni Store" selected>AI Store & Omni Store</option>
-            <option value="AI Store">AI Store</option>
-            <option value="Omni Store">Omni Store</option>
+          <span class="text-xs font-semibold text-slate-300">Store / Search Type:</span>
+          <select id="storeType" onchange="generateAllOutputs()" class="rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-400">
+            <option value="AI Store & Omni Store" selected>AI Store &amp; Omni Store</option>
+            <option value="AI Store (9800, 11817, 9822, 21456)">AI Store (9800, 11817, 9822, 21456)</option>
+            <option value="Omni Store (6993, 3178, 10300)">Omni Store (6993, 3178, 10300)</option>
           </select>
-          <select id="ffmMode" onchange="refreshBugOutput()" class="rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-400">
-            <option value="Smart (Only when needed)" selected>FFM: Smart (Non-Mandatory)</option>
-            <option value="Delivery">FFM: Delivery</option>
-            <option value="In-Store">FFM: In-Store</option>
-            <option value="Direct / No FFM">FFM: Direct (No Store Pick)</option>
+          <select id="reproRate" onchange="generateAllOutputs()" class="rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-400">
+            <option value="Consistent" selected>Consistent</option>
+            <option value="Intermittent">Intermittent</option>
+            <option value="Once">Once</option>
           </select>
         </div>
       </div>
     </section>
 
-    <!-- Main Bug Observation & Smart Context Grid -->
-    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-      <!-- Left Column (7 cols): Observation, Labels, Triage & Evidence -->
-      <div class="space-y-5 lg:col-span-7">
+    <!-- 3-Column Studio Grid: Observation & Test Enhancer | Dedicated Image Column (OCR + Recognizer) | Jira & Test Case Output -->
+    <div id="studioGrid" class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <!-- Column 1: Observation, Comparison/Business Rule, Test Case Enhancer & Triage -->
+      <div id="colObservation" class="space-y-5 lg:col-span-5">
         <section class="glass-card rounded-2xl p-4 sm:p-5">
           <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
             <label for="bugObservation" class="text-xs font-bold uppercase tracking-wider text-blue-300">
-              Bug Observation / Defect Summary *
+              Observation / Raw Issue *
             </label>
             <div class="flex flex-wrap items-center gap-1.5">
               <span id="detectedPageBadge" class="rounded-lg border border-blue-400/35 bg-blue-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-blue-200">
-                Page: Auto
+                Page: Home
               </span>
-              <span id="detectedIssueBadge" class="rounded-lg border border-cyan-400/35 bg-cyan-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
-                Domain: General
+              <span id="detectedCategoryBadge" class="rounded-lg border border-cyan-400/35 bg-cyan-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-cyan-200">
+                Category: General
               </span>
             </div>
           </div>
 
-          <textarea id="bugObservation" rows="3" oninput="onObservationChanged()" placeholder="Describe what happened (e.g., 'Guest user is redirected to OIDC Sign In page when attempting to submit a product review via legacy sign in', 'Inconsistent product availability displayed between PLP and PDP', 'criteo calls not happening')..." class="w-full rounded-xl border border-blue-500/30 bg-slate-950/85 p-3 text-sm text-white placeholder-slate-500 outline-none transition focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"></textarea>
+          <textarea id="bugObservation" rows="3" oninput="onObservationChanged()" placeholder="Describe what happened or paste/upload a screenshot in the Image Column (e.g., 'Reward count was 1 before cancellation and became 0', 'Deal visible on Home and PDP but missing on PLP', 'Store 9800 returns Omni Search API')..." class="w-full rounded-xl border border-blue-500/30 bg-slate-950/85 p-3 text-sm text-white placeholder-slate-500 outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-500/20"></textarea>
 
-          <!-- Quick Test Chips -->
+          <!-- Quick Scenarios -->
           <div class="mt-3">
-            <div class="mb-1.5 text-[11px] font-semibold text-slate-400">Quick Scenario Chips:</div>
+            <div class="mb-1.5 text-[11px] font-semibold text-slate-400">DG QA Scenarios (Click to Test):</div>
             <div class="flex flex-wrap gap-1.5">
-              <button type="button" onclick="applySample('Guest user is redirected to OIDC Sign In page when attempting to submit a product review via legacy sign in')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Legacy vs OIDC Review Sign In</button>
-              <button type="button" onclick="applySample('Inconsistent product availability displayed between PLP and PDP')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">PLP vs PDP Availability</button>
-              <button type="button" onclick="applySample('clipped coupon not showing in Saved Deals scissor icon and myDG Wallet')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Clipped Offer (Saved Deals + Wallet)</button>
-              <button type="button" onclick="applySample('coupons and cashback are not loading in deals page')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Deals Coupons & Cash Back</button>
-              <button type="button" onclick="applySample('criteo calls not happening')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Criteo Calls Missing</button>
-              <button type="button" onclick="applySample('move item from cart to shopping list fails')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Cart ↔ Shopping List</button>
-              <button type="button" onclick="applySample('start shopping button in empty cart does not open all categories')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Empty Cart Start Shopping</button>
-              <button type="button" onclick="applySample('earned cashback not showing on yellow DG Cash card in wallet')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">DG Cash Yellow Card</button>
-              <button type="button" onclick="applySample('completed reward not appearing in Just For You or burning on next order')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Rewards → JFY → Burn</button>
-              <button type="button" onclick="applySample('refund items after order delivered and completed in ERC')" class="chip-blue rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">ERC Refund & DD Sim</button>
+              <button type="button" onclick="loadScenario('Reward count was 1 before order placement. After cancellation it became 0.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Reward 1 → 0 Cancel</button>
+              <button type="button" onclick="loadScenario('Deal visible on Home and PDP but missing on PLP.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Deal Missing on PLP</button>
+              <button type="button" onclick="loadScenario('Deal visible on PLP initially but disappears after opening PDP and returning.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">PLP State Persistence</button>
+              <button type="button" onclick="loadScenario('Store 9800 configured for AI Search but returns Omni Search API.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">AI Search Routing (9800)</button>
+              <button type="button" onclick="loadScenario('SNAP badge visible on PDP but missing in Buy It Again.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">SNAP PDP vs BIA</button>
+              <button type="button" onclick="loadScenario('OTP received but verification loops back to new device screen.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">OTP Loop New Device</button>
+              <button type="button" onclick="loadScenario('Searching Foods returns Tide coupon.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Search Foods → Tide</button>
+              <button type="button" onclick="loadScenario('Commerce Banner API returns Product A but UI shows Product B.')" class="chip-btn rounded-lg border border-blue-500/25 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-blue-200">Commerce Banner API/UI</button>
+            </div>
+          </div>
+
+          <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label for="comparisonInput" class="mb-1 block text-[11px] font-semibold text-slate-300">Comparison Point (Optional)</label>
+              <input id="comparisonInput" type="text" oninput="generateAllOutputs()" placeholder="e.g., Before = 1 vs After = 0; PDP vs PLP" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-blue-400" />
+            </div>
+            <div>
+              <label for="urlOrLogInput" class="mb-1 block text-[11px] font-semibold text-slate-300">URL / API / Log (Optional)</label>
+              <input id="urlOrLogInput" type="text" oninput="generateAllOutputs()" placeholder="e.g., stage.dollargeneral.com or API trace" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-blue-400" />
             </div>
           </div>
 
           <!-- Generated Jira Title -->
           <div class="mt-4 rounded-xl border border-blue-500/25 bg-blue-950/35 p-3">
             <div class="mb-1 flex items-center justify-between gap-2">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Generated Jira Summary (&lt; 15 words)</span>
-              <button type="button" onclick="copyText('jiraTitleDisplay', 'Jira Summary copied!')" class="rounded-lg border border-blue-400/35 bg-blue-600/25 px-2.5 py-1 text-[11px] font-semibold text-blue-100 hover:bg-blue-600/40">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Generated Jira Title</span>
+              <button type="button" onclick="copyValue(document.getElementById('jiraSummaryText').textContent, 'Jira Title copied!')" class="rounded-lg border border-blue-400/35 bg-blue-600/25 px-2.5 py-1 text-[11px] font-semibold text-blue-100 hover:bg-blue-600/40">
                 Copy Title
               </button>
             </div>
-            <div id="jiraTitleDisplay" class="text-sm font-bold text-amber-300">
-              DG App & Web – Functional Issue Observed on Application Screen
+            <div id="jiraSummaryText" class="text-sm font-bold text-amber-300">
+              DG App &amp; Web – Reward Count Changes From 1 to 0 After Order Cancellation
             </div>
           </div>
         </section>
 
-        <!-- Multi-Label Manager & Ownership Triage -->
+        <!-- Test Case Enhancer -->
         <section class="glass-card rounded-2xl p-4 sm:p-5">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300">Jira Labels (Multi-Label Support)</h2>
-            <span class="text-[11px] text-slate-400">Add custom labels or click presets</span>
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300">Test Case Enhancer</h2>
+              <p class="text-[11px] text-slate-400">Expand any test scenario or defect into structured Positive, Negative, Edge &amp; Store/Platform cases</p>
+            </div>
+            <select id="tcDepth" onchange="generateAllOutputs()" class="rounded-xl border border-blue-500/25 bg-slate-950/80 px-2.5 py-1 text-xs text-slate-100 outline-none focus:border-blue-400">
+              <option value="Standard" selected>Standard Suite</option>
+              <option value="Comprehensive">Comprehensive Suite</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <div>
+              <label for="rawTestCaseInput" class="mb-1 block text-[11px] font-semibold text-slate-300">Raw Test Case Notes (Optional)</label>
+              <textarea id="rawTestCaseInput" rows="2" oninput="generateAllOutputs()" placeholder="Defaults to Observation if left blank..." class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 p-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-400"></textarea>
+            </div>
+            <div>
+              <label for="testDataInput" class="mb-1 block text-[11px] font-semibold text-slate-300">Test Data / Store / Account (Optional)</label>
+              <textarea id="testDataInput" rows="2" oninput="generateAllOutputs()" placeholder="e.g., Store 9800, active reward, order ID..." class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 p-2.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-400"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- Labels, Team & Triage -->
+        <section class="glass-card rounded-2xl p-4 sm:p-5">
+          <div class="mb-2 flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300">Jira Labels &amp; Triage</h2>
+            <span class="text-[11px] text-slate-400">Auto-mapped + customizable</span>
           </div>
 
           <div class="flex flex-wrap items-center gap-2 rounded-xl border border-blue-500/25 bg-slate-950/80 p-2.5">
-            <div id="labelChipsContainer" class="flex flex-wrap items-center gap-1.5"></div>
-            <div class="flex flex-1 items-center gap-1.5 min-w-[180px]">
-              <input id="customLabelInput" type="text" onkeydown="handleLabelKeydown(event)" placeholder="Type label & press Enter..." class="w-full rounded-lg border border-slate-700/80 bg-slate-900 px-2.5 py-1.5 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-400" />
-              <button type="button" onclick="addCustomLabel()" class="rounded-lg bg-blue-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-500">+ Add</button>
+            <div id="labelsContainer" class="flex flex-wrap items-center gap-1.5"></div>
+            <div class="flex min-w-[150px] flex-1 items-center gap-1.5">
+              <input id="newLabelInput" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addLabel();}" placeholder="Add label..." class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-400" />
+              <button type="button" onclick="addLabel()" class="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-blue-500">+ Add</button>
             </div>
           </div>
 
-          <div class="mt-2.5 flex flex-wrap gap-1.5">
-            <button type="button" onclick="quickToggleLabel('E2E_App_Bug')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ E2E_App_Bug</button>
-            <button type="button" onclick="quickToggleLabel('E2E_Web_Bug')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ E2E_Web_Bug</button>
-            <button type="button" onclick="quickToggleLabel('Regression_App')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ Regression_App</button>
-            <button type="button" onclick="quickToggleLabel('Regression_Web')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ Regression_Web</button>
-            <button type="button" onclick="quickToggleLabel('SDD_Delivery')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ SDD_Delivery</button>
-            <button type="button" onclick="quickToggleLabel('DGMN_AdTech')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ DGMN_AdTech</button>
-            <button type="button" onclick="quickToggleLabel('AI_Search')" class="chip-blue rounded-md border border-blue-500/20 bg-slate-900/70 px-2 py-0.5 text-[11px] text-blue-200">+ AI_Search</button>
-          </div>
-
-          <!-- Team, Assignee, Severity, Priority -->
-          <div class="mt-4 grid grid-cols-1 gap-3 border-t border-blue-500/15 pt-4 sm:grid-cols-2">
+          <div class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
-              <label for="teamSelect" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Team Name</label>
-              <select id="teamSelect" onchange="onTeamChanged()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 outline-none focus:border-blue-400"></select>
+              <label for="teamSelect" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Team</label>
+              <select id="teamSelect" onchange="onManualTeamSelect()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-400"></select>
             </div>
             <div>
-              <label for="assigneeInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Assignee (Product Owner)</label>
-              <input id="assigneeInput" type="text" oninput="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs font-semibold text-emerald-300 outline-none focus:border-blue-400" />
+              <label for="assigneeInput" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Assignee</label>
+              <input id="assigneeInput" type="text" oninput="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs font-semibold text-emerald-300 outline-none focus:border-blue-400" />
             </div>
             <div>
               <label for="severitySelect" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Severity</label>
-              <select id="severitySelect" onchange="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-amber-300 outline-none focus:border-blue-400">
+              <select id="severitySelect" onchange="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-amber-300 outline-none focus:border-blue-400">
                 <option value="Critical">Critical</option>
-                <option value="High">High</option>
-                <option value="Medium" selected>Medium</option>
+                <option value="High" selected>High</option>
+                <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
               </select>
             </div>
             <div>
               <label for="prioritySelect" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-blue-300/90">Priority</label>
-              <select id="prioritySelect" onchange="refreshBugOutput()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-rose-300 outline-none focus:border-blue-400">
-                <option value="P1 (High)">P1 (High)</option>
-                <option value="P2 (Medium)" selected>P2 (Medium)</option>
+              <select id="prioritySelect" onchange="generateAllOutputs()" class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-1.5 text-xs text-rose-300 outline-none focus:border-blue-400">
+                <option value="P1 (High)" selected>P1 (High)</option>
+                <option value="P2 (Medium)">P2 (Medium)</option>
                 <option value="P3 (Low)">P3 (Low)</option>
               </select>
             </div>
           </div>
         </section>
+      </div>
 
-        <!-- Smart Screenshot & URL / Log Evidence Panel -->
+      <!-- Column 2: Dedicated Image Column (OCR + Image Recognizer Bug Finder) -->
+      <aside id="imageColumn" class="space-y-4 lg:col-span-3">
         <section class="glass-card rounded-2xl p-4 sm:p-5">
-          <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300">Smart Screenshot, URL & Log Evidence</h2>
-            <span id="neededShotsHint" class="text-[11px] font-medium text-amber-300">
-              Helpful shots: attach affected screen(s) or paste URL/cURL
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-cyan-300">🖼️ Image Column</h2>
+              <p class="text-[11px] text-slate-400">OCR + Image Recognizer to pinpoint exact DG bug</p>
+            </div>
+            <span id="ocrStatusPill" class="rounded-full border border-cyan-400/35 bg-cyan-950/60 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+              OCR Ready
             </span>
           </div>
 
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label for="urlOrLogInput" class="mb-1 block text-[11px] font-semibold text-slate-300">Web URL / API Endpoint / cURL / Log (Optional)</label>
-              <input id="urlOrLogInput" type="text" oninput="onEvidenceChanged()" placeholder="e.g., https://stage.dollargeneral.com/c/food-beverage or curl..." class="w-full rounded-xl border border-blue-500/25 bg-slate-950/80 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-blue-400" />
-            </div>
-            <div>
-              <label class="mb-1 block text-[11px] font-semibold text-slate-300">Attach Screenshots (Click or Ctrl/Cmd+V)</label>
-              <label class="flex cursor-pointer items-center justify-center rounded-xl border border-dashed border-blue-400/50 bg-blue-950/30 px-3 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-900/40">
-                <span>📎 Upload Screenshot(s)</span>
-                <input id="screenshotInput" type="file" accept="image/*" multiple onchange="handleScreenshotFiles(this.files)" class="hidden" />
-              </label>
-            </div>
+          <!-- Upload / Drop / Paste Zone -->
+          <label ondragover="event.preventDefault(); this.classList.add('border-cyan-300');" ondragleave="this.classList.remove('border-cyan-300');" ondrop="event.preventDefault(); this.classList.remove('border-cyan-300'); handleImageFiles(event.dataTransfer.files);" class="flex cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-cyan-400/50 bg-cyan-950/20 px-3 py-5 text-center transition hover:bg-cyan-900/30">
+            <span class="text-xl">📸</span>
+            <span class="mt-1 text-xs font-bold text-cyan-200">Upload, Drop or Paste Image</span>
+            <span class="mt-0.5 text-[10px] text-slate-400">Runs OCR text + Image Recognizer automatically</span>
+            <input id="imageColumnInput" type="file" accept="image/*" multiple onchange="handleImageFiles(this.files)" class="hidden" />
+          </label>
+
+          <div class="mt-2.5 flex items-center gap-2">
+            <button id="scanImagesBtn" type="button" onclick="recognizeAllImages()" class="btn-primary flex-1 rounded-xl px-3 py-2 text-xs font-bold text-white">
+              🔎 Recognize Bug
+            </button>
+            <button type="button" onclick="clearAllImages()" class="rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">
+              Clear
+            </button>
           </div>
 
-          <div id="screenshotThumbs" class="mt-3 flex flex-wrap gap-2"></div>
+          <!-- Image Thumbnails -->
+          <div id="imageThumbList" class="mt-3 space-y-2"></div>
 
-          <div class="mt-3 flex flex-wrap items-center gap-2">
-            <button id="aiAnalyzeBtn" type="button" onclick="analyzeWithGemini()" class="btn-primary-blue rounded-xl px-4 py-2 text-xs font-bold text-white">
-              ✨ AI Refine / Analyze Screenshots
-            </button>
-            <button type="button" onclick="clearScreenshots()" class="rounded-xl border border-slate-700 bg-slate-900/80 px-3 py-2 text-xs font-semibold text-slate-300 hover:bg-slate-800">
-              Clear Shots
-            </button>
+          <!-- Image Recognizer & OCR Readout -->
+          <div id="imageRecognizerCard" class="mt-3 hidden rounded-xl border border-cyan-500/30 bg-slate-950/85 p-3">
+            <div class="mb-1 flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-cyan-300">Matched Bug Signal</span>
+              <button type="button" onclick="applyRecognizerToBug()" class="rounded-md border border-cyan-400/40 bg-cyan-600/25 px-2 py-0.5 text-[10px] font-semibold text-cyan-100 hover:bg-cyan-600/40">
+                Use Matched Bug
+              </button>
+            </div>
+            <div id="matchedBugSummary" class="text-xs font-bold text-amber-300"></div>
+            <div id="visualFeatureSummary" class="mt-1 text-[11px] leading-relaxed text-cyan-200/90"></div>
+
+            <div class="mt-2.5 border-t border-slate-800 pt-2">
+              <div class="mb-1 flex items-center justify-between">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">OCR Extracted Text</span>
+                <button type="button" onclick="copyValue(document.getElementById('ocrTextBox').value, 'OCR text copied!')" class="text-[10px] font-semibold text-blue-300 hover:underline">
+                  Copy
+                </button>
+              </div>
+              <textarea id="ocrTextBox" rows="4" readonly class="custom-scroll w-full rounded-lg border border-slate-800 bg-slate-900/90 p-2 font-mono text-[11px] text-slate-200 outline-none"></textarea>
+            </div>
           </div>
         </section>
-      </div>
+      </aside>
 
-      <!-- Right Column (5 cols): Formatted Jira Defect Output -->
-      <div class="lg:col-span-5">
+      <!-- Column 3: Generated Jira Bug Report & Enhanced Test Cases -->
+      <div id="colOutput" class="lg:col-span-4">
         <section class="glass-card flex h-full flex-col rounded-2xl p-4 sm:p-5">
-          <div class="mb-2.5 flex items-center justify-between gap-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-blue-300">Formatted Jira Defect</h2>
-            <button type="button" onclick="copyText('jiraFullOutput', 'Full Jira defect copied!')" class="btn-primary-blue rounded-xl px-3.5 py-1.5 text-xs font-bold text-white">
-              📋 Copy Full Bug
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex rounded-xl border border-blue-500/25 bg-slate-950/80 p-1">
+              <button id="tabBug" type="button" onclick="setOutputTab('bug')" class="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white">
+                🐛 Jira Bug
+              </button>
+              <button id="tabTc" type="button" onclick="setOutputTab('tc')" class="rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white">
+                🧪 Test Cases
+              </button>
+            </div>
+
+            <button id="copyOutputBtn" type="button" onclick="copyCurrentOutput()" class="btn-primary rounded-xl px-3.5 py-1.5 text-xs font-bold text-white">
+              📋 Copy Bug
             </button>
           </div>
 
-          <textarea id="jiraFullOutput" rows="28" readonly class="jira-output w-full flex-1 rounded-xl border border-blue-500/25 bg-slate-950/90 p-3.5 font-mono text-xs leading-relaxed text-slate-100 outline-none"></textarea>
+          <div id="bugOutputWrap" class="flex flex-1 flex-col">
+            <textarea id="bugReportOutput" rows="32" readonly class="custom-scroll w-full flex-1 rounded-xl border border-blue-500/25 bg-slate-950/90 p-3 font-mono text-xs leading-relaxed text-slate-100 outline-none"></textarea>
+          </div>
+
+          <div id="tcOutputWrap" class="hidden flex-1 flex-col">
+            <textarea id="testCaseOutput" rows="32" readonly class="custom-scroll w-full flex-1 rounded-xl border border-blue-500/25 bg-slate-950/90 p-3 font-mono text-xs leading-relaxed text-emerald-100 outline-none"></textarea>
+          </div>
         </section>
       </div>
     </div>
   </main>
 
-  <!-- Chrome Bookmarklet Modal -->
+  <!-- Bookmarklet Modal -->
   <div id="bookmarkletModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
     <div class="glass-card w-full max-w-xl rounded-2xl p-5">
       <div class="mb-3 flex items-center justify-between">
         <h3 class="text-sm font-bold text-white">🐞 DG Bug Creator — Chrome Bookmarklet</h3>
         <button type="button" onclick="closeModal('bookmarkletModal')" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800">✕</button>
       </div>
-      <p class="mb-3 text-xs leading-relaxed text-slate-300">
-        Drag the button below to your Chrome Bookmarks Bar—or click <strong>Copy Bookmarklet URL</strong> and paste it into a bookmark's URL field. Clicking it on any Dollar General page opens a dark-mode quick bug generator.
+      <p class="mb-3 text-xs text-slate-300">
+        Drag <strong>DG Bug Creator</strong> to your Bookmarks Bar or copy the bookmarklet URL below.
       </p>
       <div class="mb-3 flex flex-wrap items-center gap-3">
-        <a id="bookmarkletDragLink" href="#" onclick="showToast('Drag this button to your bookmarks bar or click Copy Bookmarklet URL.'); return false;" class="btn-primary-blue inline-flex items-center rounded-xl px-4 py-2.5 text-xs font-bold text-white">
+        <a id="bookmarkletLink" href="#" onclick="showToast('Drag this button to your bookmarks bar or click Copy URL.'); return false;" class="btn-primary inline-flex items-center rounded-xl px-4 py-2 text-xs font-bold text-white">
           🐞 DG Bug Creator
         </a>
-        <button type="button" onclick="copyBookmarkletCode()" class="rounded-xl border border-blue-400/40 bg-blue-950/60 px-3.5 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-900/60">
+        <button type="button" onclick="copyValue(document.getElementById('bookmarkletPreview').value, 'Bookmarklet URL copied!')" class="rounded-xl border border-blue-400/40 bg-blue-950/60 px-3.5 py-2 text-xs font-semibold text-blue-200 hover:bg-blue-900/60">
           📋 Copy Bookmarklet URL
         </button>
       </div>
-      <textarea id="bookmarkletCodePreview" rows="4" readonly class="w-full rounded-xl border border-blue-500/20 bg-slate-950 p-2.5 font-mono text-[11px] text-blue-200 outline-none"></textarea>
+      <textarea id="bookmarkletPreview" rows="4" readonly class="w-full rounded-xl border border-blue-500/20 bg-slate-950 p-2.5 font-mono text-[11px] text-blue-200 outline-none"></textarea>
     </div>
   </div>
 
-  <!-- Jira Proxy Modal -->
-  <div id="proxyModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-    <div class="glass-card w-full max-w-xl rounded-2xl p-5">
+  <!-- Optional Gemini Vision Key Modal -->
+  <div id="apiKeyModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-lg rounded-2xl p-5">
       <div class="mb-3 flex items-center justify-between">
-        <h3 class="text-sm font-bold text-white">⚙️ Jira Proxy Starter (`server.js`)</h3>
-        <button type="button" onclick="closeModal('proxyModal')" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800">✕</button>
+        <h3 class="text-sm font-bold text-white">🔑 Optional Gemini Vision Key (Session Only)</h3>
+        <button type="button" onclick="closeModal('apiKeyModal')" class="rounded-lg border border-slate-700 px-2.5 py-1 text-xs text-slate-300 hover:bg-slate-800">✕</button>
       </div>
-      <p class="mb-3 text-xs text-slate-300">
-        Use this lightweight Express proxy snippet when forwarding structured QA payloads from your workspace to Jira Cloud / Render.
+      <p class="mb-3 text-xs leading-relaxed text-slate-300">
+        Browser OCR (Tesseract.js) and the Image Recognizer run offline/client-side automatically. Optionally paste a Gemini API key for session-only AI vision refinement during this tab session.
       </p>
-      <textarea id="proxyCodeArea" rows="10" readonly class="mb-3 w-full rounded-xl border border-blue-500/20 bg-slate-950 p-3 font-mono text-[11px] text-cyan-200 outline-none"></textarea>
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="copyText('proxyCodeArea', 'Proxy code copied!')" class="btn-primary-blue rounded-xl px-3.5 py-2 text-xs font-bold text-white">
-          Copy server.js
+      <input id="sessionGeminiKey" type="password" oninput="state.sessionApiKey = this.value.trim()" placeholder="AIza... (session memory only)" class="mb-3 w-full rounded-xl border border-blue-500/25 bg-slate-950 px-3 py-2 text-xs text-white placeholder-slate-500 outline-none focus:border-blue-400" />
+      <div class="flex justify-end">
+        <button type="button" onclick="closeModal('apiKeyModal'); showToast('Session key saved for this tab.');" class="btn-primary rounded-xl px-4 py-2 text-xs font-bold text-white">
+          Done
         </button>
       </div>
     </div>
@@ -392,38 +445,56 @@
 
   <script>
     /**
-     * Product Owner & Team Roster for Dollar General QA triage.
-     * Supports both automatic inference from observation/URL/screenshot and manual override.
+     * Dollar General QA Knowledge Base:
+     * - AI Stores: 9800, 11817, 9822, 21456 (Expected: AI Search / DGMN Search)
+     * - Omni Stores: 6993, 3178, 10300 (Expected: Regular Search)
+     * - User Impact Library & Business Rules
      */
+    const AI_STORES = ['9800', '11817', '9822', '21456'];
+    const OMNI_STORES = ['6993', '3178', '10300'];
+
+    const IMPACT_LIBRARY = {
+      rewardCount: 'Users cannot accurately track earned reward availability.',
+      rewardProgress: 'Users receive conflicting reward qualification progress information.',
+      rewardEligibility: 'Users may purchase products expecting reward qualification that never occurs.',
+      couponMissing: 'Users cannot redeem available offers.',
+      cashbackMissing: 'Users cannot utilize earned cashback balances.',
+      snapMissing: 'Users cannot identify SNAP EBT eligible products.',
+      bannerMissing: 'Promotional content is not visible to users.',
+      searchFailure: 'Users cannot discover products through search.',
+      aiSearchRouting: 'Users receive unexpected search results for the selected store.',
+      emailFailure: 'Users miss important order and account notifications.',
+      analyticsFailure: 'Business reporting and event tracking become incomplete.'
+    };
+
     const TEAM_ROSTER = [
-      { team: 'Search, Browse, SEO', owner: 'Akshita Khetarpa', keywords: /\b(plp|search|filter|sort|category|subcat|sub-category|facet|pagination|bazaarvoice|rating|review|q&a|photos|write a review|typeahead|shoppinglist)\b/i },
-      { team: 'Asset + Content Management', owner: 'Nick Amaral', keywords: /\b(aem|adobe|pdp|product detail|accordion|carousel|image|banner|gam|content|story|stories|quick link|start saving)\b/i },
-      { team: 'Product & Store Data Management', owner: 'Natalie Kassabian', keywords: /\b(availability|in stock|out of stock|inventory|price|snap|ebt|upc|sku|uom|attribute|ingredients|nutrition)\b/i },
-      { team: 'DGMN', owner: 'Abhijit Chanda', keywords: /\b(criteo|kevel|adzerk|sponsored|retailmedia|beacon|impression|click event|optout|opt-out|advertisingid|ad|ads)\b/i },
-      { team: 'Ecomm Experience & Loyalty', owner: 'Peter Talpey', keywords: /\b(deal|deals|coupon|coupons|cash\s*back|cashback|dg cash|reward|rewards|jfy|just for you|rebate|rebates|weekly ad|wallet|clip|burn)\b/i },
-      { team: 'Checkout & Cart', owner: 'Checkout & Cart PO', keywords: /\b(cart|checkout|start shopping|shopping list|move.*list|move.*cart|payment|asap|tip|place order)\b/i },
-      { team: 'Delivery & Fulfillment', owner: 'Delivery PO', keywords: /\b(doordash|dasher|simulator|substitution|substitute|mapbox|order details|order history|refund|cancel|erc|ip-webapp|mydg\+|mydg plus)\b/i },
-      { team: 'Customer Data Management', owner: 'Garrett', keywords: /\b(neptune|retaileriq|account|sign up|create.*account|register|registration|phone|email|my info|address|payment methods|privacy policy|onetrust|password|oidc|legacy sign in|sign in|log out|logout)\b/i },
-      { team: 'Personalization', owner: 'Devki Kukde', keywords: /\b(buy it again|recently viewed|recommended|personalization|ai suggestions)\b/i },
-      { team: 'AppDev Cloud Engineering', owner: 'Jennifer Reader', keywords: /\b(500|502|503|504|timeout|token|auth|session|cloud|api error)\b/i }
+      { team: 'Ecomm Experience & Loyalty', owner: 'Peter Talpey', keywords: /\b(reward|rewards|cash\s*back|cashback|dg cash|jfy|just for you|coupon|coupons|clip|rebate|rebates|weekly ad|wallet)\b/i },
+      { team: 'Search, Browse, SEO', owner: 'Akshita Khetarpa', keywords: /\b(search|plp|category|subcat|filter|sort|typeahead|suggestion|foods|caffeine|ai search|omni search|9800|11817|9822|21456|6993|3178|10300|rating|review)\b/i },
+      { team: 'Product & Store Data Management', owner: 'Natalie Kassabian', keywords: /\b(snap|ebt|price|availability|upc|sku|eligible|eligibility)\b/i },
+      { team: 'DGMN', owner: 'Abhijit Chanda', keywords: /\b(commerce banner|gam|kevel|sponsored|multiple deals|providerid|onbasketchange|wishlistbeacon|beacon|ad|ads)\b/i },
+      { team: 'Customer Data Management', owner: 'Garrett', keywords: /\b(otp|sms|new device|password|phone|oidc|sign in|sign up|account|login|log out|logout|privacy policy)\b/i },
+      { team: 'Checkout & Cart', owner: 'Checkout & Cart PO', keywords: /\b(cart|checkout|start shopping|shopping list|order)\b/i },
+      { team: 'Delivery & Fulfillment', owner: 'Delivery PO', keywords: /\b(cancel|cancellation|email|order received|shopping your order|order delivered|membership|doordash|erc|refund)\b/i },
+      { team: 'Personalization', owner: 'Devki Kukde', keywords: /\b(buy it again|recently viewed|personalization)\b/i },
+      { team: 'Asset + Content Management', owner: 'Nick Amaral', keywords: /\b(aem|pdp|banner|content|carousel)\b/i },
+      { team: 'AppDev Cloud Engineering', owner: 'Jennifer Reader', keywords: /\b(white screen|blank screen|loading|api|error processing|500|502|503|504)\b/i }
     ];
 
     const state = {
       platforms: { Web: true, iOS: true, Android: true },
-      labels: ['Feature_Release_E2E_App_Bug'],
-      screenshots: [],
+      labels: ['DG_QA_10_of_10'],
+      images: [], // { id, name, dataUrl, ocrText, visualSignals, matchedScenario }
+      activeTab: 'bug',
+      imageColumnOpen: true,
       manualTeamOverride: false,
-      aiRefinedSummary: null
+      sessionApiKey: ''
     };
 
-    /**
-     * Displays a non-blocking status toast instead of alert().
-     */
     function showToast(msg) {
       const banner = document.getElementById('toastBanner');
-      const text = document.getElementById('toastMessage');
-      if (!banner || !text) return;
-      text.textContent = msg;
+      const label = document.getElementById('toastMessage');
+      if (!banner || !label) return;
+      label.textContent = msg;
       banner.classList.remove('hidden');
       clearTimeout(showToast._timer);
       showToast._timer = setTimeout(() => banner.classList.add('hidden'), 2800);
@@ -445,168 +516,405 @@
       }
     }
 
+    function toggleImageColumn() {
+      state.imageColumnOpen = !state.imageColumnOpen;
+      const imgCol = document.getElementById('imageColumn');
+      const obsCol = document.getElementById('colObservation');
+      const outCol = document.getElementById('colOutput');
+      if (!imgCol || !obsCol || !outCol) return;
+
+      if (state.imageColumnOpen) {
+        imgCol.classList.remove('hidden');
+        obsCol.className = 'space-y-5 lg:col-span-5';
+        outCol.className = 'lg:col-span-4';
+      } else {
+        imgCol.classList.add('hidden');
+        obsCol.className = 'space-y-5 lg:col-span-6';
+        outCol.className = 'lg:col-span-6';
+      }
+    }
+
+    function setOutputTab(tab) {
+      state.activeTab = tab;
+      const bugWrap = document.getElementById('bugOutputWrap');
+      const tcWrap = document.getElementById('tcOutputWrap');
+      const tabBug = document.getElementById('tabBug');
+      const tabTc = document.getElementById('tabTc');
+      const copyBtn = document.getElementById('copyOutputBtn');
+
+      if (tab === 'bug') {
+        bugWrap?.classList.remove('hidden');
+        bugWrap?.classList.add('flex');
+        tcWrap?.classList.add('hidden');
+        tcWrap?.classList.remove('flex');
+        if (tabBug) tabBug.className = 'rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white';
+        if (tabTc) tabTc.className = 'rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white';
+        if (copyBtn) copyBtn.textContent = '📋 Copy Bug';
+      } else {
+        tcWrap?.classList.remove('hidden');
+        tcWrap?.classList.add('flex');
+        bugWrap?.classList.add('hidden');
+        bugWrap?.classList.remove('flex');
+        if (tabTc) tabTc.className = 'rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white';
+        if (tabBug) tabBug.className = 'rounded-lg px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white';
+        if (copyBtn) copyBtn.textContent = '📋 Copy Test Cases';
+      }
+    }
+
+    function copyCurrentOutput() {
+      const id = state.activeTab === 'bug' ? 'bugReportOutput' : 'testCaseOutput';
+      const val = document.getElementById(id)?.value || '';
+      copyValue(val, state.activeTab === 'bug' ? 'Jira Bug Report copied!' : 'Enhanced Test Cases copied!');
+    }
+
+    function copyValue(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text || '';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(msg || 'Copied!');
+      } catch (_err) {
+        showToast('Unable to copy automatically — please copy manually.');
+      }
+      document.body.removeChild(ta);
+    }
+
     function togglePlatform(plat) {
       state.platforms[plat] = !state.platforms[plat];
       const btn = document.getElementById(`plat-${plat}`);
       if (btn) {
         if (state.platforms[plat]) {
-          btn.className = 'rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200 transition';
+          btn.className = 'rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200';
           btn.textContent = `✅ ${plat}`;
         } else {
-          btn.className = 'rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-400 transition';
+          btn.className = 'rounded-xl border border-slate-700 bg-slate-900/70 px-3 py-1.5 text-xs font-semibold text-slate-400';
           btn.textContent = `❌ ${plat}`;
         }
       }
-      refreshBugOutput();
+      generateAllOutputs();
     }
 
-    function renderLabels() {
-      const container = document.getElementById('labelChipsContainer');
-      if (!container) return;
-      container.innerHTML = '';
-      state.labels.forEach((lbl) => {
-        const chip = document.createElement('span');
-        chip.className = 'inline-flex items-center gap-1 rounded-lg border border-blue-400/40 bg-blue-600/20 px-2.5 py-1 text-xs font-semibold text-blue-100';
-        const labelSpan = document.createElement('span');
-        labelSpan.textContent = lbl;
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'ml-0.5 text-blue-300 hover:text-white';
-        delBtn.textContent = '×';
-        delBtn.onclick = () => removeLabel(lbl);
-        chip.appendChild(labelSpan);
-        chip.appendChild(delBtn);
-        container.appendChild(chip);
+    function initTeams() {
+      const sel = document.getElementById('teamSelect');
+      if (!sel) return;
+      sel.innerHTML = '';
+      TEAM_ROSTER.forEach((t) => {
+        const opt = document.createElement('option');
+        opt.value = t.team;
+        opt.textContent = t.team;
+        sel.appendChild(opt);
       });
     }
 
-    function addCustomLabel() {
-      const input = document.getElementById('customLabelInput');
-      if (!input) return;
-      const clean = input.value.trim().replace(/\s+/g, '_');
+    function onManualTeamSelect() {
+      state.manualTeamOverride = true;
+      const sel = document.getElementById('teamSelect');
+      const assignee = document.getElementById('assigneeInput');
+      const found = TEAM_ROSTER.find((t) => t.team === sel?.value);
+      if (found && assignee) assignee.value = found.owner;
+      generateAllOutputs();
+    }
+
+    function renderLabels() {
+      const box = document.getElementById('labelsContainer');
+      if (!box) return;
+      box.innerHTML = '';
+      state.labels.forEach((lbl) => {
+        const chip = document.createElement('span');
+        chip.className = 'inline-flex items-center gap-1 rounded-lg border border-blue-400/40 bg-blue-600/20 px-2.5 py-1 text-xs font-semibold text-blue-100';
+        const span = document.createElement('span');
+        span.textContent = lbl;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = '×';
+        btn.className = 'ml-0.5 text-blue-300 hover:text-white';
+        btn.onclick = () => {
+          state.labels = state.labels.filter((item) => item !== lbl);
+          renderLabels();
+          generateAllOutputs();
+        };
+        chip.appendChild(span);
+        chip.appendChild(btn);
+        box.appendChild(chip);
+      });
+    }
+
+    function addLabel() {
+      const inp = document.getElementById('newLabelInput');
+      if (!inp) return;
+      const clean = inp.value.trim().replace(/\s+/g, '_');
       if (!clean) return;
       if (!state.labels.includes(clean)) {
         state.labels.push(clean);
         renderLabels();
-        refreshBugOutput();
+        generateAllOutputs();
       }
-      input.value = '';
+      inp.value = '';
     }
 
-    function handleLabelKeydown(e) {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        addCustomLabel();
-      }
-    }
-
-    function removeLabel(lbl) {
-      state.labels = state.labels.filter((item) => item !== lbl);
-      renderLabels();
-      refreshBugOutput();
-    }
-
-    function quickToggleLabel(lbl) {
-      if (state.labels.includes(lbl)) {
-        removeLabel(lbl);
-      } else {
-        state.labels.push(lbl);
-        renderLabels();
-        refreshBugOutput();
-      }
-    }
-
-    function initTeamDropdown() {
-      const select = document.getElementById('teamSelect');
-      if (!select) return;
-      select.innerHTML = '';
-      TEAM_ROSTER.forEach((entry) => {
-        const opt = document.createElement('option');
-        opt.value = entry.team;
-        opt.textContent = entry.team;
-        select.appendChild(opt);
-      });
-    }
-
-    function onTeamChanged() {
-      state.manualTeamOverride = true;
-      const select = document.getElementById('teamSelect');
-      const assigneeInput = document.getElementById('assigneeInput');
-      const found = TEAM_ROSTER.find((t) => t.team === select.value);
-      if (found && assigneeInput) assigneeInput.value = found.owner;
-      refreshBugOutput();
-    }
-
-    function applySample(sampleText) {
-      const textarea = document.getElementById('bugObservation');
-      if (textarea) {
-        textarea.value = sampleText;
-        state.aiRefinedSummary = null;
+    function loadScenario(text) {
+      const obs = document.getElementById('bugObservation');
+      if (obs) {
+        obs.value = text;
         state.manualTeamOverride = false;
-        onObservationChanged();
+        generateAllOutputs();
       }
     }
 
     function onObservationChanged() {
-      state.aiRefinedSummary = null;
-      refreshBugOutput();
+      generateAllOutputs();
     }
 
-    function onEvidenceChanged() {
-      refreshBugOutput();
+    /**
+     * Client-side Image Recognizer: inspects image dimensions, aspect ratio,
+     * brightness/contrast, and color regions (yellow DG Cash/CTA, white blank/OIDC screen,
+     * red alerts/errors, green badges/SNAP/success) to detect visual clues.
+     */
+    function runImageRecognizer(dataUrl, fileName) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const canvas = document.createElement('canvas');
+            const w = 140;
+            const h = Math.max(40, Math.round((img.height / Math.max(1, img.width)) * w));
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const px = ctx.getImageData(0, 0, w, h).data;
+
+            let yellow = 0;
+            let white = 0;
+            let red = 0;
+            let green = 0;
+            let lumSum = 0;
+            const total = px.length / 4;
+
+            for (let i = 0; i < px.length; i += 4) {
+              const r = px[i];
+              const g = px[i + 1];
+              const b = px[i + 2];
+              lumSum += 0.299 * r + 0.587 * g + 0.114 * b;
+              if (r > 205 && g > 190 && b < 95) yellow++;
+              if (r > 235 && g > 235 && b > 235) white++;
+              if (r > 180 && g < 85 && b < 85) red++;
+              if (g > 155 && r < 115 && b < 125) green++;
+            }
+
+            const avgLum = Math.round(lumSum / Math.max(1, total));
+            const layout = img.height > img.width * 1.15 ? 'Mobile Portrait Screen' : img.width > img.height * 1.25 ? 'Web / Desktop View' : 'Card / Banner / Modal Crop';
+            const signals = [];
+
+            if (white / total > 0.88) signals.push('Near-blank white screen detected (possible White/Blank Screen or OIDC white screen)');
+            if (yellow / total > 0.04) signals.push('DG Yellow UI detected (DG Cash card / coupon / CTA)');
+            if (red / total > 0.03) signals.push('Red alert/error accent detected (popup / error state / warning)');
+            if (green / total > 0.04) signals.push('Green badge/indicator detected (SNAP EBT / eligibility / status)');
+            if (avgLum < 70) signals.push('Dark/loading overlay tone');
+
+            resolve({
+              layout,
+              width: img.width,
+              height: img.height,
+              signals,
+              summary: `${fileName} (${img.width}×${img.height}, ${layout}) — ${signals.length ? signals.join('; ') : 'Standard UI screenshot'}`
+            });
+          } catch (_e) {
+            resolve({ layout: 'Image', width: 0, height: 0, signals: [], summary: fileName });
+          }
+        };
+        img.onerror = () => resolve({ layout: 'Image', width: 0, height: 0, signals: [], summary: fileName });
+        img.src = dataUrl;
+      });
     }
 
-    function handleScreenshotFiles(fileList) {
+    /**
+     * Runs OCR (Tesseract.js) + Image Recognizer on a single uploaded image entry.
+     */
+    async function processSingleImage(entry) {
+      const pill = document.getElementById('ocrStatusPill');
+      if (pill) pill.textContent = 'Scanning...';
+
+      const vis = await runImageRecognizer(entry.dataUrl, entry.name);
+      entry.visualSignals = vis;
+
+      let ocrText = '';
+      if (window.Tesseract && typeof window.Tesseract.recognize === 'function') {
+        try {
+          const res = await window.Tesseract.recognize(entry.dataUrl, 'eng');
+          ocrText = (res?.data?.text || '').replace(/\s+/g, ' ').trim();
+        } catch (_e) {
+          ocrText = '';
+        }
+      }
+      entry.ocrText = ocrText;
+
+      const combinedSignal = `${entry.name} ${ocrText} ${vis.signals.join(' ')}`;
+      entry.matchedScenario = classifyDgScenario(combinedSignal, '');
+
+      if (pill) pill.textContent = 'OCR Ready';
+      renderImageThumbnails();
+      updateImageRecognizerCard();
+      generateAllOutputs();
+    }
+
+    function handleImageFiles(fileList) {
       if (!fileList || !fileList.length) return;
       Array.from(fileList).forEach((file) => {
-        if (!file.type.startsWith('image/')) return;
+        if (!file.type || !file.type.startsWith('image/')) return;
         const reader = new FileReader();
-        reader.onload = (ev) => {
-          const dataUrl = ev.target && ev.target.result;
-          if (typeof dataUrl === 'string') {
-            state.screenshots.push({ name: file.name || 'screenshot.png', dataUrl });
-            renderScreenshotThumbs();
-            refreshBugOutput();
-          }
+        reader.onload = async (ev) => {
+          const dataUrl = ev.target?.result;
+          if (typeof dataUrl !== 'string') return;
+          const entry = {
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            name: file.name || 'screenshot.png',
+            dataUrl,
+            ocrText: '',
+            visualSignals: null,
+            matchedScenario: null
+          };
+          state.images.push(entry);
+          renderImageThumbnails();
+          generateAllOutputs();
+          await processSingleImage(entry);
         };
         reader.readAsDataURL(file);
       });
     }
 
-    function renderScreenshotThumbs() {
-      const container = document.getElementById('screenshotThumbs');
-      if (!container) return;
-      container.innerHTML = '';
-      state.screenshots.forEach((shot, idx) => {
-        const box = document.createElement('div');
-        box.className = 'relative h-16 w-24 overflow-hidden rounded-lg border border-blue-400/35 bg-slate-900';
+    async function recognizeAllImages() {
+      if (!state.images.length) {
+        showToast('Upload or paste an image in the Image Column first.');
+        return;
+      }
+      const btn = document.getElementById('scanImagesBtn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '🔎 Scanning...';
+      }
+      for (const item of state.images) {
+        await processSingleImage(item);
+      }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🔎 Recognize Bug';
+      }
+      showToast('OCR & Image Recognizer finished matching bug.');
+    }
+
+    function clearAllImages() {
+      state.images = [];
+      renderImageThumbnails();
+      updateImageRecognizerCard();
+      generateAllOutputs();
+    }
+
+    function removeImageById(id) {
+      state.images = state.images.filter((im) => im.id !== id);
+      renderImageThumbnails();
+      updateImageRecognizerCard();
+      generateAllOutputs();
+    }
+
+    function renderImageThumbnails() {
+      const list = document.getElementById('imageThumbList');
+      if (!list) return;
+      list.innerHTML = '';
+
+      state.images.forEach((im) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2.5 rounded-xl border border-blue-500/20 bg-slate-950/75 p-2';
+
         const img = document.createElement('img');
-        img.src = shot.dataUrl;
-        img.alt = shot.name;
-        img.className = 'h-full w-full object-cover';
-        const rm = document.createElement('button');
-        rm.type = 'button';
-        rm.textContent = '×';
-        rm.className = 'absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-black/80 text-[10px] text-white hover:bg-rose-600';
-        rm.onclick = () => {
-          state.screenshots.splice(idx, 1);
-          renderScreenshotThumbs();
-          refreshBugOutput();
-        };
-        box.appendChild(img);
-        box.appendChild(rm);
-        container.appendChild(box);
+        img.src = im.dataUrl;
+        img.alt = im.name;
+        img.className = 'h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-700';
+
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1';
+        const nameEl = document.createElement('div');
+        nameEl.className = 'truncate text-xs font-semibold text-white';
+        nameEl.textContent = im.name;
+        const matchEl = document.createElement('div');
+        matchEl.className = 'truncate text-[10px] text-cyan-300';
+        matchEl.textContent = im.matchedScenario
+          ? `${im.matchedScenario.category} • ${im.matchedScenario.page}`
+          : 'Analyzing OCR & visual clues...';
+        info.appendChild(nameEl);
+        info.appendChild(matchEl);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '×';
+        delBtn.className = 'rounded-lg px-2 py-1 text-xs text-slate-400 hover:bg-rose-950/60 hover:text-rose-300';
+        delBtn.onclick = () => removeImageById(im.id);
+
+        row.appendChild(img);
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        list.appendChild(row);
       });
     }
 
-    function clearScreenshots() {
-      state.screenshots = [];
-      renderScreenshotThumbs();
-      refreshBugOutput();
+    function getCombinedOcr() {
+      return state.images
+        .map((im, idx) => im.ocrText ? `[Image ${idx + 1}: ${im.name}] ${im.ocrText}` : '')
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    function getCombinedVisualSignals() {
+      return state.images
+        .map((im) => im.visualSignals?.summary || '')
+        .filter(Boolean)
+        .join(' | ');
+    }
+
+    function updateImageRecognizerCard() {
+      const card = document.getElementById('imageRecognizerCard');
+      const matchSummary = document.getElementById('matchedBugSummary');
+      const visSummary = document.getElementById('visualFeatureSummary');
+      const ocrBox = document.getElementById('ocrTextBox');
+      if (!card || !matchSummary || !visSummary || !ocrBox) return;
+
+      if (!state.images.length) {
+        card.classList.add('hidden');
+        return;
+      }
+
+      card.classList.remove('hidden');
+      const latestMatch = [...state.images].reverse().find((im) => im.matchedScenario)?.matchedScenario;
+      const ocrText = getCombinedOcr();
+      const visText = getCombinedVisualSignals();
+
+      matchSummary.textContent = latestMatch
+        ? `Detected: ${latestMatch.title} (${latestMatch.category})`
+        : 'Scanning screenshot for bug pattern...';
+      visSummary.textContent = visText || 'Inspecting visual layout and color signals...';
+      ocrBox.value = ocrText || '(No text extracted via OCR yet — visual cues and filename are used.)';
+    }
+
+    function applyRecognizerToBug() {
+      const latestMatch = [...state.images].reverse().find((im) => im.matchedScenario)?.matchedScenario;
+      const ocrText = getCombinedOcr().replace(/\[Image \d+:[^\]]+\]\s*/g, '').trim();
+      const obs = document.getElementById('bugObservation');
+      if (!obs) return;
+
+      if (ocrText) {
+        obs.value = ocrText.slice(0, 240);
+      } else if (latestMatch) {
+        obs.value = latestMatch.actual;
+      }
+      state.manualTeamOverride = false;
+      generateAllOutputs();
+      showToast('Applied recognized bug details to Observation.');
     }
 
     document.addEventListener('paste', (e) => {
-      const items = e.clipboardData && e.clipboardData.items;
+      const items = e.clipboardData?.items;
       if (!items) return;
       const files = [];
       for (let i = 0; i < items.length; i++) {
@@ -616,320 +924,275 @@
         }
       }
       if (files.length) {
-        handleScreenshotFiles(files);
-        showToast(`Pasted ${files.length} screenshot(s) from clipboard.`);
+        handleImageFiles(files);
+        showToast(`Pasted ${files.length} screenshot(s) into Image Column.`);
       }
     });
 
     /**
-     * Extracts URL or API path from the evidence field or observation text.
+     * Classifies raw observation + OCR + visual signals into exact Dollar General QA
+     * scenarios, categories, pages, steps, business-rule expected results, and user impacts.
      */
-    function extractDetectedUrl(combinedText) {
-      const urlMatch = combinedText.match(/https?:\/\/[^\s"'<>]+/i);
-      if (urlMatch) return urlMatch[0];
-      const pathMatch = combinedText.match(/(\/c\/[a-z0-9-]+|\/p\/[a-z0-9-]+|\/deals|\/wallet|\/cart|\/checkout|\/account|\/my-info)/i);
-      return pathMatch ? pathMatch[0] : '';
+    function classifyDgScenario(rawText, customComparison) {
+      const text = (rawText || '').trim();
+      const low = text.toLowerCase();
+
+      // Store detection (AI vs Omni)
+      const matchedAiStore = AI_STORES.find((s) => low.includes(s));
+      const matchedOmniStore = OMNI_STORES.find((s) => low.includes(s));
+
+      // 1. Reward count 0 after cancellation / backend sync
+      if (/\b(reward count|0 after cancel|from 1 to 0|became 0|after cancellation)\b/i.test(low) && /\b(reward|cancel)\b/i.test(low)) {
+        const backendSync = /\b(backend|api|server)\b/i.test(low);
+        return {
+          title: backendSync
+            ? 'DG App & Web – Reward Count Shows 0 After Cancellation While Backend Retains Reward'
+            : 'DG App & Web – Reward Count Changes From 1 to 0 After Order Cancellation',
+          page: 'Rewards',
+          category: backendSync ? 'UI State Sync' : 'State Restoration',
+          severity: 'High',
+          priority: 'P1 (High)',
+          impact: IMPACT_LIBRARY.rewardCount,
+          comparison: customComparison || (backendSync
+            ? 'UI reward count after cancellation (0) vs. backend reward state (present).'
+            : 'Reward count before order cancellation (1) vs. after order cancellation (0).'),
+          steps: [
+            'Login with a valid user account that has an earned reward.',
+            'Navigate to DG Wallet -> Rewards and confirm the earned reward count before cancellation.',
+            'Cancel the order.',
+            'Navigate back to DG Wallet -> Rewards and observe the updated reward count.'
+          ],
+          expected: 'Previously earned rewards should remain available after order cancellation, and the reward count should stay synchronized with earned rewards.',
+          actual: text || 'Reward count changed from 1 to 0 after order cancellation.'
+        };
+      }
+
+      // 2. AI Search Routing (Store 9800 / AI stores vs Omni stores)
+      if (matchedAiStore || /\b(ai search|omni search|search results differ between ai store and omni store)\b/i.test(low)) {
+        const storeLabel = matchedAiStore ? `Store ${matchedAiStore}` : 'AI Store (9800, 11817, 9822, 21456)';
+        return {
+          title: `DG App & Web – ${storeLabel} Search Routing Discrepancy (AI vs. Omni Search)`,
+          page: 'Search',
+          category: 'AI Search Routing',
+          severity: 'Medium',
+          priority: 'P2 (Medium)',
+          impact: IMPACT_LIBRARY.aiSearchRouting,
+          comparison: customComparison || `${storeLabel} AI Search / DGMN Search configuration vs. Omni Search / Regular Search behavior.`,
+          steps: [
+            `Select ${storeLabel} (AI store) and perform a product search, recording the search results/API.`,
+            'Select an Omni store (e.g., 6993, 3178, or 10300) and perform the same product search.',
+            'Compare the search results and routing between the AI store and Omni store.'
+          ],
+          expected: 'AI Stores (9800, 11817, 9822, 21456) should use AI Search / DGMN Search, while Omni Stores (6993, 3178, 10300) should use Regular Search and return relevant results.',
+          actual: text || `${storeLabel} search routing or results differed from expected AI Search behavior.`
+        };
+      }
+
+      // 3. Deal state persistence after opening PDP and returning to PLP (Hardest Test A)
+      if (/\b(plp)\b/i.test(low) && /\b(pdp)\b/i.test(low) && /\b(disappear|after opening pdp|returning)\b/i.test(low)) {
+        return {
+          title: 'DG App & Web – Deal Visible on PLP Initially but Disappears After Opening PDP and Returning',
+          page: 'PLP',
+          category: 'State Persistence',
+          severity: 'Medium',
+          priority: 'P2 (Medium)',
+          impact: IMPACT_LIBRARY.couponMissing,
+          comparison: customComparison || 'Deal on PLP before opening PDP (visible) vs. deal on PLP after returning from PDP (disappeared).',
+          steps: [
+            'Open PLP and confirm the deal is visible on the product card.',
+            'Open the PDP for that same product.',
+            'Navigate back to PLP and observe whether the deal is still displayed.'
+          ],
+          expected: 'The deal displayed on PLP should persist after opening PDP and returning to PLP.',
+          actual: text || 'Deal is visible on PLP initially, but disappears after opening PDP and returning.'
+        };
+      }
+
+      // 4. Deal visible on Home / PDP but missing or never shown on PLP (Hardest Test B / Page Comparison)
+      if (/\b(deal)\b/i.test(low) && /\b(plp)\b/i.test(low) && /\b(home|pdp|missing|never visible)\b/i.test(low)) {
+        return {
+          title: 'DG App & Web – Deal Visible on Home and PDP but Missing on PLP',
+          page: 'PLP',
+          category: 'Data Rendering / PLP Rendering',
+          severity: 'Medium',
+          priority: 'P2 (Medium)',
+          impact: IMPACT_LIBRARY.couponMissing,
+          comparison: customComparison || 'Deal visibility on Home and PDP vs. missing deal on PLP for the same product.',
+          steps: [
+            'Verify the deal is visible on Home and/or PDP for an eligible product.',
+            'Navigate to PLP for the same product.',
+            'Observe whether the deal renders on PLP and compare across views.'
+          ],
+          expected: 'Eligible products must display deal information consistently across Home, PLP, and PDP.',
+          actual: text || 'Deal is visible on Home and PDP, but missing on PLP.'
+        };
+      }
+
+      // 5. SNAP EBT Badge (PDP vs Buy It Again or Missing on PDP)
+      if (/\b(snap|ebt)\b/i.test(low)) {
+        const isBia = /\b(buy it again)\b/i.test(low);
+        return {
+          title: isBia
+            ? 'DG App & Web – SNAP EBT Badge Visible on PDP but Missing in Buy It Again'
+            : 'DG App & Web – SNAP EBT Badge Missing on Product Details Page',
+          page: isBia ? 'Buy It Again' : 'PDP',
+          category: isBia ? 'Page Comparison' : 'Missing Data',
+          severity: 'Medium',
+          priority: 'P2 (Medium)',
+          impact: IMPACT_LIBRARY.snapMissing,
+          comparison: customComparison || (isBia
+            ? 'SNAP EBT badge on PDP (visible) vs. Buy It Again (missing) for the same eligible item.'
+            : 'Expected SNAP EBT badge on eligible PDP vs. missing badge in UI.'),
+          steps: isBia
+            ? [
+                'Login with a valid user account.',
+                'Open the PDP for a SNAP EBT-eligible product and confirm the SNAP badge is visible.',
+                'Navigate to Home -> Buy It Again, locate the same product, and compare the SNAP badge.'
+              ]
+            : [
+                'Open the PDP for a SNAP EBT-eligible product.',
+                'Inspect product badges and eligibility indicators on the PDP.'
+              ],
+          expected: 'Eligible products must display SNAP EBT indicators consistently across surfaces, including PDP and Buy It Again.',
+          actual: text || (isBia ? 'SNAP badge is visible on PDP but missing in Buy It Again.' : 'SNAP EBT badge is missing on PDP.')
+        };
+      }
+
+      // 6. OTP / Verification / New Device / OIDC / Auth
+      if (/\b(otp|sms|new device|oidc|sign in|sign up|password|phone)\b/i.test(low)) {
+        return {
+          title: 'DG App & Web – Authentication / Verification Flow Issue',
+          page: /\boid\b/i.test(low) ? 'OIDC' : /\bsign up\b/i.test(low) ? 'Sign Up' : 'Sign In',
+          category: 'Authentication Failure',
+          severity: 'Critical',
+          priority: 'P1 (High)',
+          impact: /\b(otp|sms|phone|new device)\b/i.test(low) ? 'Users cannot verify accounts.' : 'Users cannot access the application.',
+          comparison: customComparison || 'Expected authentication/verification progression vs. observed flow behavior.',
+          steps: [
+            'Open the sign-in or registration flow and enter valid credentials/details.',
+            'Complete or submit the verification/authentication step.',
+            'Observe the resulting screen or error behavior.'
+          ],
+          expected: 'Valid authentication credentials and verification codes must authenticate the user and advance cleanly.',
+          actual: text || 'Authentication or verification flow did not complete as expected.'
+        };
+      }
+
+      // 7. Search Relevance (Foods -> Tide, Caffeine Free Drinks, Suggestions, Error Popup)
+      if (/\b(search|foods|tide|caffeine|suggestion|error processing)\b/i.test(low)) {
+        return {
+          title: 'DG App & Web – Search Results or Suggestions Mismatch',
+          page: 'Search',
+          category: 'Search Relevance',
+          severity: /\berror processing\b/i.test(low) ? 'High' : 'Medium',
+          priority: /\berror processing\b/i.test(low) ? 'P1 (High)' : 'P2 (Medium)',
+          impact: IMPACT_LIBRARY.searchFailure,
+          comparison: customComparison || 'Search query / expected relevant results vs. actual returned items or state.',
+          steps: [
+            'Navigate to Search.',
+            'Enter the search query or type characters in the search input.',
+            'Inspect the returned products, coupons, suggestions, or popups.'
+          ],
+          expected: 'Search and coupon search should return relevant products and offers matching the query without errors.',
+          actual: text || 'Search returned irrelevant results, missing suggestions, or an error popup.'
+        };
+      }
+
+      // 8. Commerce Banner / Sponsored Products / Multiple Deals / Analytics
+      if (/\b(commerce banner|sponsored|multiple deals|onbasketchange|wishlistbeacon|beacon|providerid|gam|kevel)\b/i.test(low)) {
+        const isAnalytics = /\b(onbasketchange|wishlistbeacon|beacon|providerid)\b/i.test(low);
+        return {
+          title: isAnalytics
+            ? 'DG App & Web – Analytics Event / Request Parameter Discrepancy'
+            : 'DG App & Web – Banner / Sponsored Products Display Mismatch',
+          page: isAnalytics ? 'Analytics' : /\bsponsored|multiple deals\b/i.test(low) ? 'PDP' : 'Commerce Banner',
+          category: isAnalytics ? 'Analytics Failure' : 'API/UI Mismatch',
+          severity: 'Medium',
+          priority: 'P2 (Medium)',
+          impact: isAnalytics ? IMPACT_LIBRARY.analyticsFailure : IMPACT_LIBRARY.bannerMissing,
+          comparison: customComparison || 'Expected API/event/business rule state vs. observed UI/network output.',
+          steps: [
+            'Navigate to the target page (Home, PLP, Category, PDP, or Cart).',
+            'Trigger the interaction or inspect the banner/sponsored product/network event.',
+            'Compare the observed UI or event against the expected API response or business rule.'
+          ],
+          expected: isAnalytics
+            ? 'Expected analytics events and request parameters should fire accurately once per action.'
+            : 'Commerce Banner and Sponsored Products should match the API response and display eligible deal badges.',
+          actual: text || 'Discrepancy observed in banner, sponsored product deals, or analytics event.'
+        };
+      }
+
+      // 9. Rewards / Cashback / JFY / Coupons
+      if (/\b(reward|rewards|cash\s*back|cashback|dg cash|jfy|just for you|coupon)\b/i.test(low)) {
+        const isCash = /\b(cash\s*back|cashback|dg cash)\b/i.test(low);
+        return {
+          title: isCash
+            ? 'DG App & Web – Cashback Balance / Offer Discrepancy'
+            : 'DG App & Web – Rewards / Just For You / Coupon Discrepancy',
+          page: isCash ? 'Cashback' : 'Rewards',
+          category: isCash ? 'Cashback Failure' : 'Reward Failure',
+          severity: 'High',
+          priority: 'P1 (High)',
+          impact: isCash ? IMPACT_LIBRARY.cashbackMissing : IMPACT_LIBRARY.rewardCount,
+          comparison: customComparison || 'Expected reward/cashback/coupon state vs. observed UI display.',
+          steps: [
+            'Login with a valid user account.',
+            'Navigate to DG Wallet and open Rewards, Cashback, or Just For You.',
+            'Verify balance, progress, earned rewards, or coupon availability.'
+          ],
+          expected: isCash
+            ? 'Qualified Cash Back must be credited after fulfillment and match earned activity.'
+            : 'Rewards must load cleanly, update progress accurately, and generate Just For You coupons when earned.',
+          actual: text || 'Reward, Cash Back, or coupon state did not update as expected.'
+        };
+      }
+
+      // Default / Home / General
+      const isHome = /\b(home|white screen|blank screen)\b/i.test(low);
+      const cleanShort = text.replace(/[^a-zA-Z0-9\s-]/g, ' ').trim().split(/\s+/).filter(Boolean).slice(0, 10).join(' ');
+      return {
+        title: `DG App & Web – ${cleanShort || (isHome ? 'Issue Observed on Home Screen' : 'Functional Issue Observed')}`,
+        page: isHome ? 'Home' : 'Home',
+        category: /\b(white screen|blank screen)\b/i.test(low) ? 'White Screen' : 'Missing Data',
+        severity: 'Medium',
+        priority: 'P2 (Medium)',
+        impact: IMPACT_LIBRARY.bannerMissing,
+        comparison: customComparison || 'Expected screen/component behavior vs. observed behavior.',
+        steps: [
+          'Open the application/website in the target environment.',
+          'Navigate to the affected screen or perform the observed action.',
+          'Observe the actual screen behavior and compare against expected behavior.'
+        ],
+        expected: 'The screen and its components should render and function as expected without errors.',
+        actual: text || 'Issue observed on the screen.'
+      };
     }
 
-    /**
-     * Infers the exact Dollar General page, whether FFM/store selection is needed,
-     * relevant screenshot hints, and domain-accurate steps without assuming unrequested APIs.
-     */
-    function inferScenario(rawObs, evidenceText, forcedUserMode, ffmPreference) {
-      const obs = (rawObs || '').trim();
-      const combined = `${obs} ${evidenceText || ''}`.toLowerCase();
-      const detectedUrl = extractDetectedUrl(`${obs} ${evidenceText || ''}`);
+    function buildFullContext() {
+      const obs = (document.getElementById('bugObservation')?.value || '').trim();
+      const customComp = (document.getElementById('comparisonInput')?.value || '').trim();
+      const evidence = (document.getElementById('urlOrLogInput')?.value || '').trim();
+      const rawTc = (document.getElementById('rawTestCaseInput')?.value || '').trim();
+      const testData = (document.getElementById('testDataInput')?.value || '').trim();
+      const forcedUser = document.getElementById('userMode')?.value || 'Auto-Detect';
+      const ffmPref = document.getElementById('ffmMode')?.value || 'Smart (Only when needed)';
 
-      // Determine user context
-      let userMode = forcedUserMode;
+      const ocrText = getCombinedOcr();
+      const visualSignals = getCombinedVisualSignals();
+      const shotNames = state.images.map((i) => i.name).join(' ');
+      const combined = `${obs} ${customComp} ${evidence} ${rawTc} ${testData} ${ocrText} ${visualSignals} ${shotNames}`;
+
+      let userMode = forcedUser;
       if (userMode === 'Auto-Detect') {
-        if (/\bguest\b/.test(combined)) userMode = 'Guest User';
-        else if (/\b(create.*account|sign up|registration|new account|neptune)\b/.test(combined)) userMode = 'New Registration';
+        if (/\bguest\b/i.test(combined)) userMode = 'Guest User';
+        else if (/\b(sign up|register|registration)\b/i.test(combined)) userMode = 'New Registration';
         else userMode = 'Signed-In Member';
       }
 
-      // Detect specific DG flows logically
-      const isLegacyVsOidc = /\b(legacy.*sign\s*in|oidc.*sign\s*in|oidc)\b/i.test(combined);
-      const isPlpVsPdp = /\b(plp|search result|category|subcat|sub-category)\b.*\b(pdp|product detail|product card)\b|\bbetween plp and pdp\b|\bplp vs pdp\b/i.test(combined);
-      const isEmptyCartStartShopping = /\bstart shopping\b.*\b(empty cart|cart)\b|\b(empty cart)\b.*\bstart shopping\b/i.test(combined);
-      const isCartListMove = /\b(shopping list|list)\b.*\b(cart)\b|\b(cart)\b.*\b(shopping list|list)\b/i.test(combined);
-      const isNeptuneSync = /\b(neptune|retaileriq|dgb-apir)\b/i.test(combined);
-      const isPrivacyOptIn = /\b(privacy policy|your privacy|privacy opt|onetrust|legal & privacy|legal and privacy)\b/i.test(combined);
-      const isAccountMyInfo = /\b(my info|payment methods|my addresses|change password|password|contact preferences|employee info|account)\b/i.test(combined);
-      const isDgCashYellowCard = /\b(dg cash|yellow card|cashback earned|earned cashback|cash back earned)\b/i.test(combined);
-      const isRewardsJfyBurn = /\b(reward|rewards|punch|progress\s*\d+\/\d+|complete.*reward|jfy|just for you|burn)\b/i.test(combined);
-      const isDealsClipFab = /\b(floating.*clip|yellow clip|clip.*badge|saved deals|scissor)\b/i.test(combined);
-      const isClipSyncCheck = /\b(clip|clipped)\b.*\b(coupon|coupons|cash\s*back|cashback|deal|deals)\b|\b(coupon|coupons|cash\s*back|cashback)\b.*\b(clip|clipped|saved deals|wallet)\b/i.test(combined);
-      const isDealsLoadOrClip = /\b(deals|coupon|coupons|cash\s*back|cashback|rebate|rebates|weekly ad|clip)\b/i.test(combined);
-      const isAdTechOrSearch = /\b(criteo|kevel|adzerk|gam|banner|sponsored|optout|opt-out|ai search|start saving|dg stories|quick link)\b/i.test(combined);
-      const isDeliveryOrErc = /\b(doordash|dasher|simulator|substitution|substitute|out of stock|oos|mapbox|order details|order history|refund|cancel|erc|ip-webapp|mydg\+|mydg plus)\b/i.test(combined);
-      const isAemPdpContent = /\b(aem|adobe)\b.*\b(pdp|product detail|product details|attribute|attributes)\b|\b(pdp|product detail|product details|attribute|attributes)\b.*\b(aem|adobe)\b/i.test(combined);
-      const isPlpFlow = /\b(plp|filter|sort|category|subcat|search results)\b/i.test(combined);
-      const isPdpFlow = /\b(pdp|product card|product detail|accordion|ingredients|nutrition|review)\b/i.test(combined);
+      const scenario = classifyDgScenario(obs || ocrText || shotNames, customComp);
 
-      let page = 'Application Screen';
-      let domain = 'Functional Failure';
-      let needsFfm = false;
-      let shotHint = 'Attach screenshot(s) of the affected screen and any error state.';
-      let steps = [];
-      let expected = '';
-      let actual = '';
-      let shortTitle = '';
-
-      if (isLegacyVsOidc) {
-        const isReviewContext = /\breview\b/i.test(combined);
-        page = isReviewContext ? 'PDP (Product Card) → Legacy Sign In / OIDC' : 'Legacy Sign In vs. OIDC Sign In';
-        domain = 'Authentication (Legacy vs. OIDC)';
-        needsFfm = false;
-        shotHint = 'Attach screenshots of the sign-in options (Legacy Sign In vs. OIDC) and the unexpected OIDC redirect screen.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue in the app/web as a Guest User.' : 'Open the app/web in an unauthenticated/guest session.',
-          ...(isReviewContext
-            ? [
-                'Navigate to a Product Detail Page (PDP) and tap/select the option to submit a review.',
-                'When prompted with sign-in options (Legacy Sign In vs. OIDC Sign In), select/go to Legacy Sign In for review and click on it.'
-              ]
-            : [
-                'Navigate to the sign-in flow showing Legacy Sign In and OIDC Sign In options.',
-                'Select / click on the Legacy Sign In option and observe the sign-in screen rendered.'
-              ]),
-          'Observe whether the flow stays on Legacy Sign In or redirects to the OIDC Sign In page.'
-        ];
-        expected = isReviewContext
-          ? 'Selecting Legacy Sign In for review should proceed through the Legacy Sign In flow instead of redirecting unexpectedly to the OIDC Sign In page.'
-          : 'Selecting Legacy Sign In should open the Legacy Sign In flow rather than redirecting to OIDC Sign In.';
-        actual = `Observed ${obs || 'selecting Legacy Sign In unexpectedly redirects to the OIDC Sign In page'}.`;
-        shortTitle = isReviewContext
-          ? 'Legacy Sign In for Review Redirects to OIDC Sign In'
-          : 'Legacy Sign In Redirects to OIDC Sign In Page';
-      } else if (isPlpVsPdp) {
-        page = 'PLP (Search / Category) → PDP (Product Card)';
-        domain = 'PLP vs. PDP Consistency';
-        needsFfm = true;
-        shotHint = 'Attach 1) PLP screenshot showing status/price/badge and 2) PDP screenshot of the same product.';
-        steps = [
-          'Select a store via FFM (Fulfillment Picker — Delivery or In-Store).',
-          'Search for a product or navigate to a Category / Subcategory to view the PLP.',
-          'Observe the product status/details displayed on the PLP.',
-          'Tap/click the product card to open the Product Detail Page (PDP).',
-          'Observe and compare the status/details displayed on the PDP against the PLP.'
-        ];
-        expected = 'Product status, pricing, badges, and deal details should remain consistent between the PLP and the PDP for the selected store.';
-        actual = `Observed ${obs || 'inconsistent product information between PLP and PDP'}.`;
-        shortTitle = 'Inconsistent Product Details Between PLP and PDP';
-      } else if (isEmptyCartStartShopping) {
-        page = 'Cart (Empty) → All Categories';
-        domain = 'Cart Navigation';
-        needsFfm = false;
-        shotHint = 'Attach screenshot of the empty Cart screen and where tapping Start Shopping leads.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue as a Guest User with an empty Cart.' : 'Login with a valid account and ensure Cart has 0 items.',
-          'Navigate to Cart.',
-          'Tap "Start Shopping" on the empty Cart screen and observe navigation.'
-        ];
-        expected = 'Tapping "Start Shopping" in an empty Cart should navigate directly to the All Categories page.';
-        actual = `Observed ${obs || '"Start Shopping" in empty Cart did not navigate to All Categories'}.`;
-        shortTitle = 'Empty Cart Start Shopping Fails to Open All Categories';
-      } else if (isCartListMove) {
-        page = 'Cart ↔ Shopping List';
-        domain = 'Cart & Shopping List';
-        needsFfm = ffmPreference !== 'Direct / No FFM';
-        shotHint = 'Attach screenshot of Cart and Shopping List before/after moving the product.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue as a Guest User.' : 'Login with a valid account.',
-          ...(needsFfm ? ['Select FFM (Delivery or In-Store) if prompted.'] : []),
-          'Open Cart or Shopping List with at least one product.',
-          'Trigger the move action between Cart and Shopping List and observe the result.'
-        ];
-        expected = 'Selected product should move cleanly between Cart and Shopping List and update item counts/lists accurately.';
-        actual = `Observed ${obs || 'failure moving product between Cart and Shopping List'}.`;
-        shortTitle = 'Moving Product Between Cart and Shopping List Fails';
-      } else if (isNeptuneSync) {
-        page = 'Account Creation → Neptune Profile';
-        domain = 'Account & Neptune Sync';
-        needsFfm = false;
-        shotHint = 'Attach screenshot of account registration/phone verification and Neptune profile response.';
-        steps = [
-          'Navigate to the Stage environment and start new account creation.',
-          'Enter email, create password, complete Communication and Terms & Conditions ("I Accept"), enter a valid phone number, and submit the verification code.',
-          'Complete account creation and verify whether the phone number is registered on Neptune (e.g., via Neptune profile verification).',
-          ...(obs.includes('curl') || (evidenceText || '').includes('curl') ? ['Execute the profile verification cURL request against Stage/Neptune and inspect the response.'] : [])
-        ];
-        expected = 'Newly registered phone number should be persisted and registered in Neptune immediately upon completing account creation.';
-        actual = `Observed ${obs || 'phone number not registered in Neptune after creating a new account'}.`;
-        shortTitle = 'Phone Number Not Registered in Neptune After Sign Up';
-      } else if (isPrivacyOptIn) {
-        page = 'Menu (☰) → Legal & Privacy → Privacy Policy';
-        domain = 'Privacy Opt-In';
-        needsFfm = false;
-        shotHint = 'Attach screenshot of Legal & Privacy / Privacy Policy and the form state.';
-        steps = [
-          userMode === 'Guest User' ? 'Open the app/web as a Guest User.' : 'Login with a valid account.',
-          'Open Menu (☰) → Legal & Privacy → Privacy Policy (or Your Privacy Choices on Web).',
-          'Fill out / update the privacy form or opt-in preference and submit while observing behavior.'
-        ];
-        expected = 'Privacy Policy navigation and form/opt-in submission should complete cleanly and save the user preference.';
-        actual = `Observed ${obs || 'issue in Privacy Policy navigation or form opt-in flow'}.`;
-        shortTitle = 'Privacy Policy Opt-In Form Flow Fails';
-      } else if (isAccountMyInfo) {
-        page = 'Menu (☰) → Account / My Info';
-        domain = 'Account & Profile';
-        needsFfm = false;
-        shotHint = 'Attach screenshot of Account / My Info screen and any validation or save error.';
-        steps = [
-          'Login with a valid account.',
-          'Open Menu (☰) → Account (and navigate to My Info, Payment methods, or My addresses as applicable).',
-          'Perform the profile/password/payment/address view or update action and observe behavior.'
-        ];
-        expected = 'Account / My Info details and updates should display and save accurately without errors.';
-        actual = `Observed ${obs || 'issue on Account / My Info screen'}.`;
-        shortTitle = 'Account / My Info Update or View Issue';
-      } else if (isDgCashYellowCard) {
-        page = 'myDG® Wallet (DG Cash Yellow Card)';
-        domain = 'DG Cash / Cash Back';
-        needsFfm = false;
-        shotHint = 'Attach screenshot of myDG® Wallet showing the yellow DG Cash card and DG Cash Activity.';
-        steps = [
-          'Login with a valid account that has earned Cash Back.',
-          'Navigate to myDG® Wallet and open/view the yellow DG Cash card and DG Cash Activity.'
-        ];
-        expected = 'Earned Cash Back should credit to the yellow DG Cash card balance, lifetime earnings, and DG Cash Activity accurately.';
-        actual = `Observed ${obs || 'earned Cash Back not reflected accurately on yellow DG Cash card'}.`;
-        shortTitle = 'Earned Cash Back Not Reflected on Yellow DG Cash Card';
-      } else if (isClipSyncCheck) {
-        page = 'Deals (Scissor Saved Deals) & myDG® Wallet';
-        domain = 'Clipped Offers Verification';
-        needsFfm = false;
-        shotHint = 'Attach screenshots of clipping on Deals, Saved Deals (scissor icon), and myDG® Wallet.';
-        steps = [
-          userMode === 'Guest User' ? 'Open Deals as a Guest User.' : 'Login with a valid account and navigate to Deals.',
-          'Clip a coupon or Cash Back offer on the Deals page.',
-          'Check Saved Deals on the Deals page (via the floating yellow scissor icon) to verify the clipped offer appears.',
-          'Navigate to myDG® Wallet and check Saved Coupons & Cash Back to verify the clipped offer also appears there.'
-        ];
-        expected = 'Clipped coupon or Cash Back offer should appear in both Saved Deals on the Deals page (via the scissor icon) and Saved Coupons & Cash Back in myDG® Wallet.';
-        actual = `Observed ${obs || 'clipped coupon or Cash Back missing or mismatched between Saved Deals (scissor icon) and myDG® Wallet'}.`;
-        shortTitle = 'Clipped Offer Missing in Saved Deals or myDG Wallet';
-      } else if (isDealsClipFab) {
-        page = 'Deals → Saved Deals';
-        domain = 'Deals & Saved Deals';
-        needsFfm = false;
-        shotHint = 'Attach screenshot of Deals showing the floating yellow clip button and Saved Deals view.';
-        steps = [
-          userMode === 'Guest User' ? 'Open Deals as a Guest User.' : 'Login with a valid account and navigate to Deals.',
-          'Clip offer(s) if needed and tap the floating yellow clip button (or Saved Deals).',
-          'Observe navigation and clipped offer state.'
-        ];
-        expected = 'Tapping the floating yellow clip button should navigate to Saved Deals and show the clipped offers accurately.';
-        actual = `Observed ${obs || 'issue navigating from floating clip button or viewing Saved Deals'}.`;
-        shortTitle = 'Deals Floating Clip Button / Saved Deals Issue';
-      } else if (isDealsLoadOrClip) {
-        page = 'Deals (Explore Deals)';
-        domain = 'Deals, Coupons & Cash Back';
-        needsFfm = ffmPreference === 'Delivery' || ffmPreference === 'In-Store';
-        shotHint = 'Attach screenshot of Deals page showing coupons/cash back cards or loading spinner.';
-        steps = [
-          userMode === 'Guest User' ? 'Open Deals as a Guest User.' : 'Login with a valid account.',
-          ...(needsFfm ? ['Select FFM (Delivery or In-Store) if applicable.'] : []),
-          'Navigate directly to Deals (Explore Deals → Coupons & Cash Back / Weekly Ads / Rewards / Rebates).',
-          'Observe offer loading, clipping, filtering, or sorting behavior.'
-        ];
-        expected = 'Deals page should load and display Coupons, Cash Back, Rewards, Rebates, and Weekly Ads cleanly and support clipping/filtering.';
-        actual = `Observed ${obs || 'coupons and cashback are not loading in deals page'}.`;
-        shortTitle = 'Deals Coupons and Cash Back Loading / Action Issue';
-      } else if (isAdTechOrSearch) {
-        page = 'Home / PLP / PDP / List / Cart';
-        domain = 'AdTech / Search / Banners';
-        needsFfm = ffmPreference === 'Delivery' || ffmPreference === 'In-Store';
-        shotHint = 'Attach screenshot of the ad placement, search/category results, or Quick Links/banner.';
-        steps = [
-          userMode === 'Guest User' ? 'Open the application as a Guest User.' : 'Login with a valid account.',
-          ...(needsFfm ? ['Select FFM (Delivery or In-Store) if applicable.'] : []),
-          'Navigate to the target page (Home, Search/Category PLP, PDP, Shopping List, or Cart) and trigger the ad/search/link action.',
-          'Observe placement rendering, navigation target, or ad request behavior.'
-        ];
-        expected = 'Sponsored placements, banners, Quick Links, and Search/Category results should render in the right position and navigate to the expected destination.';
-        actual = `Observed ${obs || 'ad, banner, Quick Link, or search behavior issue'}.`;
-        shortTitle = 'AdTech / Search / Navigation Behavior Issue';
-      } else if (isDeliveryOrErc) {
-        page = 'Order Details / DoorDash Simulator / ERC';
-        domain = 'Delivery, Substitutions & Refunds';
-        needsFfm = true;
-        shotHint = 'Attach Order Details screenshot, DoorDash Simulator state, and ERC order/refund view.';
-        steps = [
-          'Login with a valid account and select Delivery via FFM.',
-          'Place a Same Day Delivery order (or open Order Details / locate the order in ERC and DoorDash Delivery Simulator).',
-          'Progress DoorDash status, handle out-of-stock substitution, or select items to refund after Delivered → Completed in ERC.',
-          'Observe status sync, substitution handling, or refund processing.'
-        ];
-        expected = 'Delivery status updates, substitutions, and ERC item/order refunds should process accurately and reflect across screens.';
-        actual = `Observed ${obs || 'delivery, substitution, or refund issue'}.`;
-        shortTitle = 'Same Day Delivery / Substitution / ERC Refund Issue';
-      } else if (isAemPdpContent) {
-        page = 'PDP (AEM Product Details)';
-        domain = 'AEM PDP Content Sync';
-        needsFfm = ffmPreference === 'Delivery' || ffmPreference === 'In-Store';
-        shotHint = 'Attach 1) AEM authored/published PDP details view and 2) PDP screenshots comparing Android/Web vs. iOS.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue as a Guest User.' : 'Login with a valid account.',
-          ...(needsFfm ? ['Select FFM (Delivery or In-Store) if applicable.'] : []),
-          'Author and publish product detail / attribute updates in AEM (Adobe).',
-          'Open the affected Product Detail Page (PDP) on Android, Web, and iOS and inspect the product details section.'
-        ];
-        expected = 'Authored and published AEM PDP product details/attributes should appear consistently across iOS, Android, and Web.';
-        actual = `Observed ${obs || 'authored and published AEM PDP attribute changes are not reflected on iOS while displaying on Android and Web'}.`;
-        shortTitle = 'AEM PDP Product Details Missing on iOS vs. Android/Web';
-      } else if (isPlpFlow) {
-        page = 'PLP (Search Results / Category / Subcategory)';
-        domain = 'PLP Browse, Filter & Sort';
-        needsFfm = true;
-        shotHint = 'Attach screenshot of the Search or Category/Subcategory PLP and active filters/sort.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue as a Guest User.' : 'Login with a valid account.',
-          'Select FFM (Delivery or In-Store).',
-          'Open a Category/Subcategory or enter a search query to view the PLP.',
-          'Apply filters/sort or scroll results and observe PLP behavior.'
-        ];
-        expected = 'PLP should display matching products and update results accurately when filtering, sorting, or browsing.';
-        actual = `Observed ${obs || 'issue on PLP search/category/filter/sort'}.`;
-        shortTitle = 'PLP Search / Category / Filter / Sort Issue';
-      } else if (isPdpFlow) {
-        page = 'PDP (Product Detail Page)';
-        domain = 'PDP Experience';
-        needsFfm = true;
-        shotHint = 'Attach screenshot of the PDP showing the affected section/control.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue as a Guest User.' : 'Login with a valid account.',
-          'Select FFM (Delivery or In-Store).',
-          'Search or browse to a product and open its Product Detail Page (PDP).',
-          'Interact with the PDP section/control and observe behavior.'
-        ];
-        expected = 'PDP sections, pricing, badges, and actions should render and respond accurately.';
-        actual = `Observed ${obs || 'issue on Product Detail Page (PDP)'}.`;
-        shortTitle = 'Product Detail Page (PDP) Behavior Issue';
-      } else {
-        page = 'Application Screen';
-        domain = 'Functional Failure';
-        needsFfm = ffmPreference === 'Delivery' || ffmPreference === 'In-Store';
-        shotHint = 'Attach screenshot(s) showing the affected screen and actual behavior.';
-        steps = [
-          userMode === 'Guest User' ? 'Continue as a Guest User.' : 'Login with a valid account.',
-          ...(needsFfm ? ['Select FFM (Delivery or In-Store).'] : []),
-          'Navigate to the affected screen.',
-          'Perform the view / interact action and observe application behavior.'
-        ];
-        expected = 'System should complete the view / interact action accurately without errors.';
-        actual = `Observed ${obs || 'functional failure during accessing'}.`;
-        shortTitle = obs ? obs.slice(0, 72) : 'Functional Failure Observed on Application Screen';
-      }
-
-      // Trim generated title strictly under 15 words
-      const words = shortTitle.replace(/[^a-zA-Z0-9\s→&-]/g, ' ').trim().split(/\s+/).filter(Boolean);
-      const cappedShort = words.slice(0, 12).join(' ');
-      const finalTitle = state.aiRefinedSummary || `DG App & Web – ${cappedShort || 'Functional Issue Observed'}`;
-
-      // Infer team if not manually overridden
-      let matchedTeam = TEAM_ROSTER.find((t) => t.team === 'AppDev Cloud Engineering');
+      let matchedTeam = TEAM_ROSTER[TEAM_ROSTER.length - 1];
       for (const entry of TEAM_ROSTER) {
         if (entry.keywords.test(combined)) {
           matchedTeam = entry;
@@ -937,279 +1200,207 @@
         }
       }
 
+      const needsFfm = /\b(plp|pdp|cart|checkout|delivery|doordash|erc|store 9800|store 6993|ai store|omni store)\b/i.test(combined) && ffmPref !== 'Direct / No FFM';
+
       return {
-        page,
-        domain,
+        obs,
+        customComp,
+        evidence,
+        rawTc,
+        testData,
+        ocrText,
+        visualSignals,
         userMode,
         needsFfm,
-        detectedUrl,
-        shotHint,
-        steps,
-        expected,
-        actual,
-        finalTitle,
+        scenario,
         matchedTeam
       };
     }
 
-    function refreshBugOutput() {
-      const obs = document.getElementById('bugObservation')?.value || '';
-      const evidenceText = document.getElementById('urlOrLogInput')?.value || '';
+    function generateAllOutputs() {
+      const ctx = buildFullContext();
+      const sc = ctx.scenario;
+
+      const pageBadge = document.getElementById('detectedPageBadge');
+      const catBadge = document.getElementById('detectedCategoryBadge');
+      if (pageBadge) pageBadge.textContent = `Page: ${sc.page}`;
+      if (catBadge) catBadge.textContent = `Category: ${sc.category}`;
+
+      const teamSel = document.getElementById('teamSelect');
+      const assigneeInp = document.getElementById('assigneeInput');
+      if (!state.manualTeamOverride && teamSel && assigneeInp) {
+        teamSel.value = ctx.matchedTeam.team;
+        assigneeInp.value = ctx.matchedTeam.owner;
+      }
+
+      const activeTeam = teamSel?.value || ctx.matchedTeam.team;
+      const activeOwner = assigneeInp?.value || ctx.matchedTeam.owner;
+
+      const summaryEl = document.getElementById('jiraSummaryText');
+      if (summaryEl) summaryEl.textContent = sc.title;
+
       const androidBuild = document.getElementById('androidBuild')?.value || '16.1.345';
       const iosBuild = document.getElementById('iosBuild')?.value || '16.1.345';
       const webEnv = document.getElementById('webEnv')?.value || 'Stage (stage.dollargeneral.com)';
       const repro = document.getElementById('reproRate')?.value || 'Consistent';
-      const userModeSetting = document.getElementById('userMode')?.value || 'Auto-Detect';
-      const ffmPref = document.getElementById('ffmMode')?.value || 'Smart (Only when needed)';
       const storeType = document.getElementById('storeType')?.value || 'AI Store & Omni Store';
-      const severity = document.getElementById('severitySelect')?.value || 'Medium';
-      const priority = document.getElementById('prioritySelect')?.value || 'P2 (Medium)';
-
-      const scenario = inferScenario(obs, evidenceText, userModeSetting, ffmPref);
-
-      // Update badges & hint
-      const pageBadge = document.getElementById('detectedPageBadge');
-      const issueBadge = document.getElementById('detectedIssueBadge');
-      const shotHintEl = document.getElementById('neededShotsHint');
-      if (pageBadge) pageBadge.textContent = `Page: ${scenario.page}`;
-      if (issueBadge) issueBadge.textContent = `Domain: ${scenario.domain}`;
-      if (shotHintEl) shotHintEl.textContent = scenario.shotHint;
-
-      // Sync team & assignee unless user manually overrode
-      const teamSelect = document.getElementById('teamSelect');
-      const assigneeInput = document.getElementById('assigneeInput');
-      if (!state.manualTeamOverride && teamSelect && assigneeInput) {
-        teamSelect.value = scenario.matchedTeam.team;
-        assigneeInput.value = scenario.matchedTeam.owner;
-      }
-
-      const activeTeam = teamSelect?.value || scenario.matchedTeam.team;
-      const activeOwner = assigneeInput?.value || scenario.matchedTeam.owner;
-
-      const titleEl = document.getElementById('jiraTitleDisplay');
-      if (titleEl) titleEl.textContent = scenario.finalTitle;
-
-      const platLines = ['Web', 'iOS', 'Android'].map((p) => {
-        const on = state.platforms[p];
-        const extra = p === 'Android' ? ` (${androidBuild})` : p === 'iOS' ? ` (${iosBuild})` : ` (${webEnv})`;
-        return `- ${on ? '✅' : '❌'} ${p}${on ? extra : ''}`;
-      });
+      const ffmPref = document.getElementById('ffmMode')?.value || 'Smart (Only when needed)';
+      const severity = document.getElementById('severitySelect')?.value || sc.severity;
+      const priority = document.getElementById('prioritySelect')?.value || sc.priority;
+      const tcDepth = document.getElementById('tcDepth')?.value || 'Standard';
 
       const activePlats = ['Web', 'iOS', 'Android'].filter((p) => state.platforms[p]);
-      const inactivePlats = ['Web', 'iOS', 'Android'].filter((p) => !state.platforms[p]);
-      const parityLine = inactivePlats.length
-        ? `Reproducible on ${activePlats.join(' & ')}; ${inactivePlats.join(' & ')} not affected/tested.`
-        : 'Reproducible across affected platforms.';
+      const platLines = ['Web', 'iOS', 'Android'].map((p) => {
+        const enabled = state.platforms[p];
+        const info = p === 'Android' ? ` (${androidBuild})` : p === 'iOS' ? ` (${iosBuild})` : ` (${webEnv})`;
+        return `- ${enabled ? '✅' : '❌'} ${p}${enabled ? info : ''}`;
+      });
 
-      const stepsFormatted = scenario.steps.map((s, i) => `${i + 1}. ${s}`).join('\n');
+      const detailedDescription = [
+        `${sc.actual} Comparing ${sc.comparison} on ${sc.page} (${sc.category}) shows expected behavior was not met.`,
+        sc.impact
+      ].join(' ');
 
-      const notesList = [
-        `User Context: ${scenario.userMode}`,
-        `Store / Fulfillment: ${storeType}${scenario.needsFfm ? ` (${ffmPref})` : ' (FFM not required for direct flow)'}`,
-        parityLine,
-        `Detected Domain: ${scenario.domain} (${scenario.page})`,
-        ...(scenario.detectedUrl ? [`Reference URL / Path: ${scenario.detectedUrl}`] : []),
-        ...(evidenceText.trim() && !scenario.detectedUrl ? [`Evidence / Log: ${evidenceText.trim()}`] : []),
-        ...(state.screenshots.length ? [`Attached Screenshots: ${state.screenshots.map((s) => s.name).join(', ')}`] : ['Attach screenshot/screen recording showing actual behavior.'])
+      const notes = [
+        `Category: ${sc.category} | Page: ${sc.page}`,
+        `Comparison: ${sc.comparison}`,
+        `User Context: ${ctx.userMode} | Store Type: ${storeType}${ctx.needsFfm ? ` (${ffmPref})` : ' (FFM non-mandatory)'}`,
+        `Team: ${activeTeam} | Assignee: ${activeOwner} | Labels: ${state.labels.join(', ') || 'None'}`,
+        ...(ctx.evidence ? [`URL / API / Log: ${ctx.evidence}`] : []),
+        ...(ctx.visualSignals ? [`Image Recognizer: ${ctx.visualSignals}`] : []),
+        ...(ctx.ocrText ? [`OCR Text: ${ctx.ocrText}`] : []),
+        ...(state.images.length ? [`Screenshots: ${state.images.map((i) => i.name).join(', ')}`] : [])
       ];
 
-      const fullBug = [
-        `Summary: ${scenario.finalTitle}`,
-        `Team: ${activeTeam} | Assignee: ${activeOwner}`,
-        `Labels: ${state.labels.join(', ') || 'None'}`,
+      const bugReport = [
+        `Title`,
+        sc.title,
         ``,
-        `Build: ${webEnv}`,
-        `Environment: ${webEnv}`,
+        `Build`,
+        `App: ${androidBuild} (Android) / ${iosBuild} (iOS) | Web: ${webEnv}`,
         ``,
-        `Platforms Affected:`,
+        `Environment`,
+        webEnv,
+        ``,
+        `Platforms Affected`,
         ...platLines,
         ``,
-        `Detailed Description:`,
-        `${scenario.actual}`,
+        `Detailed Description`,
+        detailedDescription,
         ``,
-        `Steps To Reproduce:`,
-        stepsFormatted,
+        `Steps to Reproduce`,
+        ...sc.steps.map((s, idx) => `${idx + 1}. ${s}`),
         ``,
-        `Expected Result:`,
-        `- ${scenario.expected}`,
+        `Expected Result`,
+        sc.expected,
         ``,
-        `Actual Result:`,
-        `- ${scenario.actual}`,
+        `Actual Result`,
+        sc.actual,
         ``,
-        `Reproducibility: ${repro}`,
-        `Severity: ${severity}`,
-        `Priority: ${priority}`,
+        `Reproducibility`,
+        repro,
         ``,
-        `Additional Notes:`,
-        ...notesList.map((n) => `- ${n}`)
+        `Severity`,
+        severity,
+        ``,
+        `Priority`,
+        priority,
+        ``,
+        `Additional Notes`,
+        ...notes.map((n) => `- ${n}`)
       ].join('\n');
 
-      const outArea = document.getElementById('jiraFullOutput');
-      if (outArea) outArea.value = fullBug;
+      const bugOut = document.getElementById('bugReportOutput');
+      if (bugOut) bugOut.value = bugReport;
 
-      updateBookmarkletAndProxy(activeTeam, activeOwner);
-    }
+      // Enhanced Test Cases
+      const tcSubject = (ctx.rawTc || ctx.obs || sc.title).trim();
+      const tcLines = [
+        `============================================================`,
+        `ENHANCED DG QA TEST SUITE — ${sc.page} (${sc.category})`,
+        `============================================================`,
+        `Environment: ${webEnv} | Platforms: ${activePlats.join(', ') || 'All'}`,
+        `Store Type: ${storeType} | User: ${ctx.userMode}`,
+        `Test Data / Preconditions: ${ctx.testData || `Valid ${ctx.userMode} account; ${storeType}; ${ctx.needsFfm ? ffmPref : 'FFM non-mandatory'}`}`,
+        ``,
+        `[TC-01 — Positive / Happy Path]`,
+        `Scenario: ${tcSubject}`,
+        `Steps:`,
+        ...sc.steps.map((s, idx) => `  ${idx + 1}. ${s}`),
+        `Expected Result: ${sc.expected}`,
+        ``,
+        `[TC-02 — Negative / Invalid or Missing Data]`,
+        `Scenario: Verify behavior when data is missing, ineligible, expired, or invalid on ${sc.page}`,
+        `Steps:`,
+        `  1. Set up a missing, expired, ineligible, or invalid state on ${sc.page}.`,
+        `  2. Execute the primary action and observe UI and error handling.`,
+        `Expected Result: System handles the state cleanly with accurate messaging and no broken UI or lost state.`,
+        ``,
+        `[TC-03 — Edge Case / State Persistence & Sync]`,
+        `Scenario: Verify state persistence across navigation, refresh, or cancellation on ${sc.page}`,
+        `Steps:`,
+        `  1. Reach a valid state on ${sc.page} and record initial values/counts.`,
+        `  2. Navigate away/return, cancel/retry, or inspect API vs. UI state.`,
+        `Expected Result: State remains accurate and consistent without unexpected resets or mismatches.`
+      ];
 
-    /**
-     * Calls gemini-3-flash-preview (with zero API key required in Canvas) to refine
-     * the bug summary/details using text, URL/logs, and attached screenshots.
-     */
-    async function analyzeWithGemini() {
-      const obs = document.getElementById('bugObservation')?.value.trim() || '';
-      const evidence = document.getElementById('urlOrLogInput')?.value.trim() || '';
-      if (!obs && !evidence && !state.screenshots.length) {
-        showToast('Enter a bug observation or attach a screenshot first.');
-        return;
+      if (tcDepth === 'Comprehensive') {
+        tcLines.push(
+          ``,
+          `[TC-04 — AI Store vs. Omni Store Parity]`,
+          `Scenario: Compare behavior across AI Stores (9800, 11817, 9822, 21456) and Omni Stores (6993, 3178, 10300)`,
+          `Steps:`,
+          `  1. Execute the flow on an AI Store (e.g., 9800) and capture results/API.`,
+          `  2. Execute the same flow on an Omni Store (e.g., 6993) and compare.`,
+          `Expected Result: Store search and feature behavior match each store's configured type.`
+        );
       }
 
-      const btn = document.getElementById('aiAnalyzeBtn');
-      const prevLabel = btn ? btn.textContent : '';
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = '✨ Analyzing...';
-      }
+      const tcOut = document.getElementById('testCaseOutput');
+      if (tcOut) tcOut.value = tcLines.join('\n');
 
-      try {
-        const promptParts = [
-          {
-            text: `You are a senior Dollar General QA triage assistant. Analyze this bug context and return JSON with {"shortTitle": "...", "refinedActual": "...", "pageHint": "..."}. Keep shortTitle under 12 words.\nObservation: ${obs || 'See screenshot'}\nURL/Log: ${evidence || 'None'}`
-          }
-        ];
-
-        state.screenshots.slice(0, 3).forEach((shot) => {
-          const match = shot.dataUrl.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-          if (match) {
-            promptParts.push({
-              inlineData: { mimeType: match[1], data: match[2] }
-            });
-          }
-        });
-
-        const apiKey = '';
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-        let result = null;
-        let delay = 1000;
-        for (let attempt = 0; attempt < 3; attempt++) {
-          const resp = await fetch(apiUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts: promptParts }],
-              generationConfig: { responseMimeType: 'application/json' }
-            })
-          });
-          if (resp.ok) {
-            result = await resp.json();
-            break;
-          }
-          if (resp.status === 429 || resp.status >= 500) {
-            await new Promise((r) => setTimeout(r, delay));
-            delay *= 2;
-          } else {
-            break;
-          }
-        }
-
-        const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (rawText) {
-          const parsed = JSON.parse(rawText);
-          if (parsed.shortTitle) {
-            state.aiRefinedSummary = `DG App & Web – ${String(parsed.shortTitle).replace(/^DG App & Web\s*[–-]\s*/i, '').trim()}`;
-          }
-          if (parsed.refinedActual && document.getElementById('bugObservation') && !obs) {
-            document.getElementById('bugObservation').value = parsed.refinedActual;
-          }
-          refreshBugOutput();
-          showToast('AI refinement applied!');
-        } else {
-          refreshBugOutput();
-          showToast('Refined with local DG QA engine.');
-        }
-      } catch (_err) {
-        refreshBugOutput();
-        showToast('Updated bug using local DG QA rules.');
-      } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = prevLabel || '✨ AI Refine / Analyze Screenshots';
-        }
-      }
+      // Bookmarklet
+      const bmCode = `javascript:(function(){var p=location.pathname+location.search,u=location.href;var obs=prompt('DG Bug Observation ('+p+'):','Issue on '+p);if(!obs)return;var lbl=prompt('Jira Labels:','${state.labels.join(', ')}');var txt=['Title','DG App & Web - '+obs.slice(0,70),'','Environment','${webEnv}','','Actual Result',obs,'','URL: '+u,'Team: ${activeTeam} | Assignee: ${activeOwner}','Labels: '+(lbl||'${state.labels.join(', ')}')].join('\\n');var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);var d=document.createElement('div');d.textContent='DG Bug copied to clipboard!';d.style.cssText='position:fixed;bottom:16px;right:16px;z-index:999999;background:#0a1020;color:#93c5fd;border:1px solid #3b82f6;padding:10px 14px;border-radius:10px;font:600 12px Inter,sans-serif';document.body.appendChild(d);setTimeout(function(){d.remove();},2500);})();`;
+      const bmLink = document.getElementById('bookmarkletLink');
+      const bmPreview = document.getElementById('bookmarkletPreview');
+      if (bmLink) bmLink.href = bmCode;
+      if (bmPreview) bmPreview.value = bmCode;
     }
 
-    function copyText(elementId, toastMsg) {
-      const el = document.getElementById(elementId);
-      if (!el) return;
-      const text = el.tagName === 'TEXTAREA' || el.tagName === 'INPUT' ? el.value : el.textContent;
-      const temp = document.createElement('textarea');
-      temp.value = text || '';
-      document.body.appendChild(temp);
-      temp.select();
-      try {
-        document.execCommand('copy');
-        showToast(toastMsg || 'Copied!');
-      } catch (_e) {
-        showToast('Select text and press Ctrl/Cmd+C.');
-      }
-      document.body.removeChild(temp);
-    }
-
-    function updateBookmarkletAndProxy(activeTeam, activeOwner) {
-      const snippet = `javascript:(function(){var p=location.pathname+location.search,u=location.href;var obs=prompt('DG Bug Observation (Page: '+p+'):','Issue on '+p);if(!obs)return;var lbl=prompt('Jira Labels (comma-separated):','${state.labels.join(', ')}');var txt=['Summary: DG App & Web - '+obs.slice(0,65),'Team: ${activeTeam} | Assignee: ${activeOwner}','Labels: '+(lbl||'${state.labels.join(', ')}'),'URL: '+u,'Actual Result: '+obs].join('\\n');var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);var d=document.createElement('div');d.textContent='DG Bug copied to clipboard!';d.style.cssText='position:fixed;bottom:16px;right:16px;z-index:999999;background:#0a0f1d;color:#93c5fd;border:1px solid #3b82f6;padding:10px 14px;border-radius:10px;font:600 12px Inter,sans-serif';document.body.appendChild(d);setTimeout(function(){d.remove();},2500);})();`;
-
-      const dragLink = document.getElementById('bookmarkletDragLink');
-      const previewArea = document.getElementById('bookmarkletCodePreview');
-      if (dragLink) dragLink.href = snippet;
-      if (previewArea) previewArea.value = snippet;
-
-      const proxyArea = document.getElementById('proxyCodeArea');
-      if (proxyArea) {
-        proxyArea.value = `import express from 'express';\nconst app = express();\napp.use(express.json());\n\napp.post('/api/jira/create-bug', async (req, res) => {\n  try {\n    const { summary, description, labels = [], team = '${activeTeam}', assignee = '${activeOwner}' } = req.body;\n    if (!summary) return res.status(400).json({ error: 'Summary is required' });\n    // Forward payload to Jira REST API using JIRA_BASE_URL, JIRA_EMAIL, JIRA_API_TOKEN env vars\n    return res.status(200).json({ ok: true, received: { summary, team, assignee, labels } });\n  } catch (err) {\n    return res.status(500).json({ error: err.message });\n  }\n});\n\napp.listen(process.env.PORT || 3000, () => console.log('DG Jira Proxy running'));`;
-      }
-    }
-
-    function openBookmarkletModal() {
-      openModal('bookmarkletModal');
-    }
-
-    function openProxyModal() {
-      openModal('proxyModal');
-    }
-
-    function copyBookmarkletCode() {
-      copyText('bookmarkletCodePreview', 'Bookmarklet URL copied! Paste into a Chrome bookmark URL.');
-    }
-
-    function resetAllForm() {
-      document.getElementById('bugObservation').value = '';
-      document.getElementById('urlOrLogInput').value = '';
+    function resetWorkspace() {
+      ['bugObservation', 'comparisonInput', 'urlOrLogInput', 'rawTestCaseInput', 'testDataInput', 'newLabelInput'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
       document.getElementById('userMode').value = 'Auto-Detect';
       document.getElementById('ffmMode').value = 'Smart (Only when needed)';
       document.getElementById('storeType').value = 'AI Store & Omni Store';
-      document.getElementById('severitySelect').value = 'Medium';
-      document.getElementById('prioritySelect').value = 'P2 (Medium)';
+      document.getElementById('reproRate').value = 'Consistent';
+      document.getElementById('severitySelect').value = 'High';
+      document.getElementById('prioritySelect').value = 'P1 (High)';
+      document.getElementById('tcDepth').value = 'Standard';
       state.platforms = { Web: true, iOS: true, Android: true };
       ['Web', 'iOS', 'Android'].forEach((p) => {
         const btn = document.getElementById(`plat-${p}`);
         if (btn) {
-          btn.className = 'rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200 transition';
+          btn.className = 'rounded-xl border border-blue-400/60 bg-blue-600/25 px-3 py-1.5 text-xs font-semibold text-blue-200';
           btn.textContent = `✅ ${p}`;
         }
       });
-      state.labels = ['Feature_Release_E2E_App_Bug'];
-      state.screenshots = [];
+      state.labels = ['DG_QA_10_of_10'];
+      state.images = [];
       state.manualTeamOverride = false;
-      state.aiRefinedSummary = null;
       renderLabels();
-      renderScreenshotThumbs();
-      refreshBugOutput();
-      showToast('Form reset.');
+      renderImageThumbnails();
+      updateImageRecognizerCard();
+      generateAllOutputs();
+      showToast('Workspace reset.');
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      initTeamDropdown();
+      initTeams();
       renderLabels();
-      refreshBugOutput();
+      loadScenario('Reward count was 1 before order placement. After cancellation it became 0.');
     });
   </script>
 </body>
