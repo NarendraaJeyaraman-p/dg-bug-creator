@@ -185,7 +185,7 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
     const screen = String(rule.screen || '').toLowerCase().trim();
     const flow = String(rule.flow || '').toLowerCase().trim();
 
-    if (kw && input.includes(kw)) score += 12;
+    if (kw && (input.includes(kw) || kw.includes(input))) score += 14;
     if (screen && !hasArrowFlow(screen) && input.includes(screen)) score += 8;
 
     // 2. Arrow flow head/segment match
@@ -215,7 +215,8 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
         const isDomainTerm = [
           'wallet', 'reward', 'rewards', 'cashback', 'coupon', 'coupons',
           'deals', 'carousel', 'banner', 'badge', 'search', 'plp', 'pdp',
-          'order', 'password', 'login', 'clip', 'clipped', 'observe'
+          'order', 'password', 'login', 'clip', 'clipped', 'observe',
+          'oidc', 'email', 'verification', 'info', 'account'
         ].includes(token);
         score += isDomainTerm ? 3 : 1;
       }
@@ -377,6 +378,15 @@ function buildFallbackReport({
     }
   } else if (matchedRule && Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
     steps = matchedRule.steps;
+    if (matchedRule.expectedResult) {
+      expectedResult = String(matchedRule.expectedResult).trim();
+    }
+    if (matchedRule.actualResult) {
+      actualResult = String(matchedRule.actualResult).trim();
+    }
+    detailedDescription = matchedRule.description && String(matchedRule.description).trim()
+      ? String(matchedRule.description).trim()
+      : `${resolvedTitle} in ${environment}. ${actualResult}`;
   } else if (matchedRule && matchedRule.screen) {
     steps = hasArrowFlow(matchedRule.screen)
       ? parseArrowFlowToSteps(matchedRule.screen)
@@ -540,12 +550,13 @@ app.post('/api/copilot/generate-bug', async (req, res) => {
     const apiKey = process.env.OPENAI_API_KEY;
 
     if (!apiKey || matchedRule) {
-      const report = buildFallbackReport(body);
+      const report = buildFallbackReport({ ...body, learnedRules: combinedRules });
       return res.status(200).json({
         ok: true,
         report,
         source: matchedRule ? 'memory-rule' : 'fallback',
-        matchedRuleId: matchedRule?.id || null
+        matchedRuleId: matchedRule?.id || null,
+        loadedRulesCount: diskRules.length
       });
     }
 
