@@ -697,17 +697,17 @@ app.post('/api/jira/create-bug', async (req, res) => {
       const envRaw = String(environment || 'Stage').trim();
       const envVariants = Array.from(new Set([
         envRaw,
+    const resolveBugEnvironmentFields = async (fieldsList = []) => {
+      const candidates = [];
+      const envRaw = String(environment || 'Stage').trim();
+      const envVariants = Array.from(new Set([
+        envRaw,
         envRaw.toUpperCase(),
         envRaw.charAt(0).toUpperCase() + envRaw.slice(1).toLowerCase(),
         envRaw.toLowerCase()
       ])).filter(Boolean);
 
       try {
-        const fieldsResp = await fetch(`${cleanBase}/rest/api/3/field`, {
-          method: 'GET',
-          headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' }
-        });
-        const fieldsList = fieldsResp.ok ? await fieldsResp.json().catch(() => []) : [];
         const envField = Array.isArray(fieldsList)
           ? fieldsList.find((f) => String(f?.name || '').trim().toLowerCase() === 'bug environment')
           : null;
@@ -768,19 +768,104 @@ app.post('/api/jira/create-bug', async (req, res) => {
       return candidates;
     };
 
-    let { resp: jiraResp, data: jiraData } = await postIssue(buildIssuePayload());
+    // Resolve optional custom Team Name field and Assignee user accountId in Jira
+    const resolveMetadataFields = async (fieldsList = []) => {
+      const extra = {};
+      const cleanTeam = String(team || '').trim();
+      const cleanAssignee = String(assignee || '').trim();
+
+      if (cleanTeam && Array.isArray(fieldsList)) {
+        const teamField = fieldsList.find((f) =>
+          ['teamname', 'team name', 'team'].includes(String(f?.name || '').trim().toLowerCase()) &&
+          String(f?.id || '').startsWith('customfield_')
+        );
+        if (teamField?.id) {
+          const formattedTeam = /^dse-/i.test(cleanTeam) ? cleanTeam : `DSE-${cleanTeam}`;
+          extra[teamField.id] = formattedTeam;
+        }
+      }
+
+      if (cleanAssignee) {
+        try {
+          const userResp = await fetch(
+            `${cleanBase}/rest/api/3/user/search?query=${encodeURIComponent(cleanAssignee)}`,
+            { method: 'GET', headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' } }
+          );
+          const users = userResp.ok ? await userResp.json().catch(() => []) : [];
+          const matchedUser = Array.isArray(users)
+            ? users.find((u) => String(u?.displayName || '').toLowerCase() === cleanAssignee.toLowerCase()) || users[0]
+            : null;
+          if (matchedUser?.accountId) {
+            extra.assignee = { accountId: matchedUser.accountId };
+          }
+        } catch (_userErr) {
+          // Skip assignee field if user lookup fails or permissions restrict search
+        }
+      }
+
+      const defaultLabels = [];
+      if (Array.isArray(req.body?.platforms)) {
+        const lowerPlats = req.body.platforms.map((p) => String(p).toLowerCase());
+        if (lowerPlats.some((p) => p.includes('ios') || p.includes('android') || p.includes('app'))) {
+          defaultLabels.push('Feature_Release_E2E_App_Bug');
+        }
+        if (lowerPlats.some((p) => p.includes('web'))) {
+          defaultLabels.push('Feature_Release_E2E_Web_Bug');
+        }
+      }
+      if (Array.isArray(req.body?.labels) && req.body.labels.length > 0) {
+        req.body.labels.forEach((lbl) => {
+          const cleanLbl = String(lbl || '').trim();
+          if (cleanLbl && !defaultLabels.includes(cleanLbl)) defaultLabels.push(cleanLbl);
+        });
+      }
+      if (defaultLabels.length > 0) {
+        extra.labels = defaultLabels;
+      }
+
+      return extra;
+    };
+
+    let allJiraFields = [];
+    try {
+      const fieldsResp = await fetch(`${cleanBase}/rest/api/3/field`, {
+        method: 'GET',
+        headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' }
+      });
+      if (fieldsResp.ok) {
+        const parsedFields = await fieldsResp.json().catch(() => []);
+        if (Array.isArray(parsedFields)) allJiraFields = parsedFields;
+      }
+    } catch (_err) {
+      allJiraFields = [];
+    }
+
+    const metadataFields = await resolveMetadataFields(allJiraFields);
+
+    let { resp: jiraResp, data: jiraData } = await postIssue(buildIssuePayload(metadataFields));
     let errInfo = extractErrorMessage(jiraData, jiraResp.status);
 
     if (!jiraResp.ok && /bug environment/i.test(errInfo.combinedError)) {
-      const envCandidates = await resolveBugEnvironmentFields();
+      const envCandidates = await resolveBugEnvironmentFields(allJiraFields);
       for (const extra of envCandidates) {
-        const retry = await postIssue(buildIssuePayload(extra));
+        const retry = await postIssue(buildIssuePayload({ ...metadataFields, ...extra }));
         jiraResp = retry.resp;
         jiraData = retry.data;
         errInfo = extractErrorMessage(jiraData, jiraResp.status);
         if (jiraResp.ok && jiraData.key) {
           break;
         }
+      }
+    }
+
+    // If an optional custom Team Name field rejected the payload, retry once without it
+    if (!jiraResp.ok && metadataFields && Object.keys(metadataFields).length > 0) {
+      const fallbackMeta = { ...(metadataFields.assignee ? { assignee: metadataFields.assignee } : {}), ...(metadataFields.labels ? { labels: metadataFields.labels } : {}) };
+      const retryMeta = await postIssue(buildIssuePayload(fallbackMeta));
+      if (retryMeta.resp.ok && retryMeta.data?.key) {
+        jiraResp = retryMeta.resp;
+        jiraData = retryMeta.data;
+        errInfo = extractErrorMessage(jiraData, jiraResp.status);
       }
     }
 
