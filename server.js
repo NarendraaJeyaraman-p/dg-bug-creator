@@ -138,26 +138,29 @@ function upsertMemoryRule(ruleInput, existingRules = backendMemoryRules) {
     return false;
   });
 
-  const baseItem = matchIdx >= 0 ? list[matchIdx] : {};
-  const merged = {
-    id: baseItem.id || `rule_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    keyword: keyword || baseItem.keyword || '',
-    flow: flow || baseItem.flow || '',
-    screen: screen || baseItem.screen || '',
-    steps: steps.length > 0 ? steps : (Array.isArray(baseItem.steps) ? baseItem.steps : []),
-    description: description || baseItem.description || '',
-    expectedResult: expectedResult || baseItem.expectedResult || '',
-    actualResult: actualResult || baseItem.actualResult || '',
-    team: team || baseItem.team || '',
-    assignee: assignee || baseItem.assignee || '',
-    updatedAt: new Date().toISOString()
-  };
+      description: description || baseItem.description || '',
+      expectedResult: expectedResult || baseItem.expectedResult || '',
+      actualResult: actualResult || baseItem.actualResult || '',
+      team: team || baseItem.team || '',
+      assignee: assignee || baseItem.assignee || '',
+      updatedAt: new Date().toISOString()
+    };
 
-  if (matchIdx >= 0) {
-    list.splice(matchIdx, 1);
+    if (matchIdx >= 0) {
+      list.splice(matchIdx, 1);
+    }
+    list.unshift(merged);
+    return list;
   }
-  list.unshift(merged);
-  return list;
+
+// Helper to normalize and tokenize QA text consistently for matching
+function tokenizeRuleText(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, ' ')
+    .split(/[^a-z0-9>]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length > 1 && !['the', 'and', 'for', 'with', 'from', 'into', 'not', 'are', 'is', 'in', 'on', 'to', 'of', 'a', 'an'].includes(t));
 }
 
 function findBestRuleMatch(lowerText, combinedRules = []) {
@@ -166,12 +169,8 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
     return null;
   }
 
-  // Tokenize meaningful words while stripping bracketed generator tags like [#12]
-  const normalizedInput = input.replace(/\[[^\]]*\]/g, ' ');
-  const inputTokens = normalizedInput
-    .split(/[^a-z0-9>]+/)
-    .map((t) => t.trim())
-    .filter((t) => t.length > 2 && !['the', 'and', 'for', 'with', 'from', 'into', 'not', 'are', 'is'].includes(t));
+  const normalizedInput = input.replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').trim();
+  const inputTokens = tokenizeRuleText(normalizedInput);
 
   let bestRule = null;
   let bestScore = 0;
@@ -180,13 +179,15 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
     if (!rule) continue;
     let score = 0;
 
-    // 1. Direct keyword or screen substring match
-    const kw = String(rule.keyword || '').replace(/\[[^\]]*\]/g, '').toLowerCase().trim();
+    // 1. Direct keyword, actualResult, or screen match
+    const kw = String(rule.keyword || '').replace(/\[[^\]]*\]/g, ' ').replace(/\s+/g, ' ').toLowerCase().trim();
+    const actual = String(rule.actualResult || '').toLowerCase().trim();
     const screen = String(rule.screen || '').toLowerCase().trim();
     const flow = String(rule.flow || '').toLowerCase().trim();
 
-    if (kw && (input.includes(kw) || kw.includes(input))) score += 14;
-    if (screen && !hasArrowFlow(screen) && input.includes(screen)) score += 8;
+    if (kw && (normalizedInput.includes(kw) || kw.includes(normalizedInput))) score += 16;
+    if (actual && (normalizedInput.includes(actual) || actual.includes(normalizedInput))) score += 12;
+    if (screen && !hasArrowFlow(screen) && normalizedInput.includes(screen)) score += 8;
 
     // 2. Arrow flow head/segment match
     if (flow && hasArrowFlow(input)) {
@@ -197,32 +198,32 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
       }
     }
 
-    // 3. Weighted word overlap across keyword, flow, screen, description, and results
-    const corpusText = [
-      kw,
-      flow.replace(/->/g, ' '),
-      screen,
-      String(rule.description || ''),
-      String(rule.expectedResult || ''),
-      String(rule.actualResult || '')
-    ]
-      .join(' ')
-      .toLowerCase();
+    // 3. Token overlap across keyword, flow, screen, description, and results
+    const corpusTokens = new Set(
+      tokenizeRuleText([
+        kw,
+        flow.replace(/->/g, ' '),
+        screen,
+        String(rule.description || ''),
+        String(rule.expectedResult || ''),
+        String(rule.actualResult || '')
+      ].join(' '))
+    );
 
     for (const token of inputTokens) {
-      if (corpusText.includes(token)) {
+      if (corpusTokens.has(token)) {
         // Domain-specific QA nouns carry higher weight than generic words
         const isDomainTerm = [
           'wallet', 'reward', 'rewards', 'cashback', 'coupon', 'coupons',
           'deals', 'carousel', 'banner', 'badge', 'search', 'plp', 'pdp',
           'order', 'password', 'login', 'clip', 'clipped', 'observe',
-          'oidc', 'email', 'verification', 'info', 'account'
+          'oidc', 'email', 'verification', 'info', 'account', 'error', 'popup'
         ].includes(token);
         score += isDomainTerm ? 3 : 1;
       }
     }
 
-    // 4. Prefer rules that actually carry custom trained overrides or steps
+    // 4. Prefer rules that carry custom steps or results
     if (Array.isArray(rule.steps) && rule.steps.length > 0) score += 2;
     if (rule.description || rule.expectedResult || rule.actualResult) score += 2;
 
@@ -232,8 +233,7 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
     }
   }
 
-  // Require a minimum score threshold so unrelated inputs do not get forced onto a wrong rule
-  return bestScore >= 4 ? bestRule : null;
+  return bestScore >= 3 ? bestRule : null;
 }
 
 // Health check endpoint
@@ -347,9 +347,17 @@ function buildFallbackReport({
   if (matchedRule) {
     if (matchedRule.team && !resolvedTeam) resolvedTeam = matchedRule.team;
     if (matchedRule.assignee && !resolvedAssignee) resolvedAssignee = matchedRule.assignee;
-    if (matchedRule.screen && !hasArrowFlow(matchedRule.screen) && !lowerObs.includes(String(matchedRule.screen).toLowerCase())) {
+    if (matchedRule.keyword && !hasArrowFlow(matchedRule.keyword) && inputLooksBrief(lowerObs, matchedRule)) {
+      resolvedTitle = String(matchedRule.keyword).replace(/\[[^\]]*\]/g, '').trim();
+      resolvedTitle = resolvedTitle.charAt(0).toUpperCase() + resolvedTitle.slice(1);
+    } else if (matchedRule.screen && !hasArrowFlow(matchedRule.screen) && !lowerObs.includes(String(matchedRule.screen).toLowerCase())) {
       resolvedTitle = `${titleText} on ${matchedRule.screen}`;
     }
+  }
+
+  function inputLooksBrief(obsLower, ruleObj) {
+    const kwLower = String(ruleObj?.keyword || '').replace(/\[[^\]]*\]/g, '').toLowerCase().trim();
+    return Boolean(kwLower && (kwLower.includes(obsLower) || obsLower.includes(kwLower)));
   }
 
   let steps = [
@@ -364,8 +372,18 @@ function buildFallbackReport({
 
   const isWallet = lowerObs.includes('wallet') || lowerObs.includes('clipped') || lowerObs.includes('in wallet');
 
-  if (matchedRule && Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
-    steps = matchedRule.steps;
+  if (matchedRule && ((Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) || matchedRule.expectedResult || matchedRule.actualResult)) {
+    if (Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
+      steps = matchedRule.steps;
+    } else if (matchedRule.screen) {
+      steps = hasArrowFlow(matchedRule.screen)
+        ? parseArrowFlowToSteps(matchedRule.screen)
+        : [
+            `1. Sign in with a registered user account and navigate to ${matchedRule.screen}.`,
+            `2. Inspect the primary list, cards, and status indicators on ${matchedRule.screen} for the active store.`,
+            `3. Observe whether expected items and values render accurately on ${matchedRule.screen}.`
+          ];
+    }
     if (matchedRule.expectedResult && String(matchedRule.expectedResult).trim()) {
       expectedResult = String(matchedRule.expectedResult).trim();
     }
@@ -557,6 +575,7 @@ app.post('/api/copilot/generate-bug', async (req, res) => {
         report,
         source: matchedRule ? 'memory-rule' : 'fallback',
         matchedRuleId: matchedRule?.id || null,
+        matchedRuleKeyword: matchedRule?.keyword || null,
         loadedRulesCount: diskRules.length
       });
     }

@@ -687,20 +687,71 @@
     }
 
     function findMatchingRule(lowerObs) {
+      const input = String(lowerObs || '').toLowerCase().trim();
+      if (!input || !Array.isArray(appState.learnedRules) || appState.learnedRules.length === 0) {
+        return null;
+      }
+
+      const inputTokens = input
+        .replace(/\[[^\]]*\]/g, ' ')
+        .split(/[^a-z0-9>]+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 2 && !['the', 'and', 'for', 'with', 'from', 'into', 'not', 'are', 'is'].includes(t));
+
+      let bestRule = null;
+      let bestScore = 0;
+
       for (const rule of appState.learnedRules) {
         if (!rule) continue;
-        if (rule.keyword && lowerObs.includes(String(rule.keyword).toLowerCase())) {
-          return rule;
+        let score = 0;
+
+        const kw = String(rule.keyword || '').replace(/\[[^\]]*\]/g, '').toLowerCase().trim();
+        const screen = String(rule.screen || '').toLowerCase().trim();
+        const flow = String(rule.flow || '').toLowerCase().trim();
+
+        if (kw && input.includes(kw)) score += 12;
+        if (screen && !hasArrowFlow(screen) && input.includes(screen)) score += 8;
+
+        if (flow && hasArrowFlow(input)) {
+          const inputHead = input.split(/\s*(?:->|→|=>)\s*/)[0].trim();
+          const ruleHead = flow.split(/\s*(?:->|→|=>)\s*/)[0].trim();
+          if (inputHead && ruleHead && inputHead === ruleHead) {
+            score += 10;
+          }
         }
-        if (rule.flow && hasArrowFlow(lowerObs)) {
-          const head = String(rule.flow).split(/\s*(?:->|→|=>)\s*/)[0].toLowerCase();
-          if (head && lowerObs.includes(head)) return rule;
+
+        const corpusText = [
+          kw,
+          flow.replace(/->/g, ' '),
+          screen,
+          String(rule.description || ''),
+          String(rule.expectedResult || ''),
+          String(rule.actualResult || '')
+        ]
+          .join(' ')
+          .toLowerCase();
+
+        for (const token of inputTokens) {
+          if (corpusText.includes(token)) {
+            const isDomainTerm = [
+              'wallet', 'reward', 'rewards', 'cashback', 'coupon', 'coupons',
+              'deals', 'carousel', 'banner', 'badge', 'search', 'plp', 'pdp',
+              'order', 'password', 'login', 'clip', 'clipped', 'observe'
+            ].includes(token);
+            score += isDomainTerm ? 3 : 1;
+          }
         }
-        if (rule.screen && lowerObs.includes(String(rule.screen).toLowerCase())) {
-          return rule;
+
+        if (Array.isArray(rule.steps) && rule.steps.length > 0) score += 2;
+        if (rule.description || rule.expectedResult || rule.actualResult) score += 2;
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestRule = rule;
         }
       }
-      return null;
+
+      return bestScore >= 4 ? bestRule : null;
     }
 
     function resolveRouting(lowerObs, matchedRule) {
@@ -741,7 +792,7 @@
       return checked.length > 0 ? checked : ['Web', 'iOS', 'Android'];
     }
 
-    function buildBugReport() {
+    async function buildBugReport() {
       const rawObs = $('observationInput')?.value || '';
       if (hasArrowFlow(rawObs)) {
         rememberArrowFlowIfPresent(rawObs);
@@ -751,6 +802,54 @@
       const storeType = ($('storeContextSelect')?.value || '').trim();
       const platforms = getSelectedPlatforms();
       const platformStr = platforms.join(', ');
+
+      // Ask backend /api/copilot/generate-bug first so learned_rules_memory.json rules drive the report
+      try {
+        const apiResp = await fetch('/api/copilot/generate-bug', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            observation: rawObs,
+            environment: env,
+            platforms,
+            builds: {
+              web: env,
+              ios: `Latest ${env} build`,
+              android: `Latest ${env} build`
+            },
+            storeType,
+            team: appState.manualTeamOverride ? ($('assignedTeamInput')?.value || '').trim() : '',
+            assignee: appState.manualAssigneeOverride ? ($('assignedAssigneeInput')?.value || '').trim() : '',
+            learnedRules: appState.learnedRules
+          })
+        });
+        const apiData = await apiResp.json().catch(() => ({}));
+        if (apiResp.ok && apiData.ok && typeof apiData.report === 'string' && apiData.report.trim()) {
+          if ($('bugReportOutput')) {
+            $('bugReportOutput').value = apiData.report.trim();
+          }
+          const teamMatch = apiData.report.match(/^- \*\*Team:\*\*\s*(.+)$/m);
+          const assigneeMatch = apiData.report.match(/^- \*\*Assignee:\*\*\s*(.+)$/m);
+          if (!appState.manualTeamOverride && $('assignedTeamInput')) {
+            $('assignedTeamInput').value = teamMatch ? teamMatch[1].trim() : '';
+          }
+          if (!appState.manualAssigneeOverride && $('assignedAssigneeInput')) {
+            $('assignedAssigneeInput').value = assigneeMatch ? assigneeMatch[1].trim() : '';
+          }
+          if ($('jiraResultBadge')) {
+            $('jiraResultBadge').textContent = apiData.source === 'memory-rule' ? 'Matched Memory Rule' : 'Tentative Ready';
+          }
+          setStatus(
+            apiData.source === 'memory-rule'
+              ? `Generated bug report from learned_rules_memory.json (${apiData.matchedRuleId || 'matched rule'}).`
+              : 'Generated tentative QA bug report.',
+            'success'
+          );
+          return;
+        }
+      } catch (_err) {
+        // Fall back to local report builder when offline
+      }
 
       const cleaned = cleanQaPhrase(rawObs || 'Issue on DG Web & App');
       let issueSummary = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
