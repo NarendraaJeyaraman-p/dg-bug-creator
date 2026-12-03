@@ -692,11 +692,6 @@ app.post('/api/jira/create-bug', async (req, res) => {
       };
     };
 
-    const resolveBugEnvironmentFields = async () => {
-      const candidates = [];
-      const envRaw = String(environment || 'Stage').trim();
-      const envVariants = Array.from(new Set([
-        envRaw,
     const resolveBugEnvironmentFields = async (fieldsList = []) => {
       const candidates = [];
       const envRaw = String(environment || 'Stage').trim();
