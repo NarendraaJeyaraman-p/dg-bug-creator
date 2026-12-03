@@ -47,6 +47,15 @@ function saveBackendMemoryRules(rules) {
 
 let backendMemoryRules = loadBackendMemoryRules();
 
+// Refresh in-memory rules from disk if learned_rules_memory.json was edited or replaced externally
+function syncBackendMemoryFromDisk() {
+  const diskRules = loadBackendMemoryRules();
+  if (diskRules.length > 0 || backendMemoryRules.length === 0) {
+    backendMemoryRules = diskRules;
+  }
+  return backendMemoryRules;
+}
+
 function hasArrowFlow(text) {
   return /\s*(?:->|→|=>)\s*/.test(String(text || ''));
 }
@@ -152,34 +161,92 @@ function upsertMemoryRule(ruleInput, existingRules = backendMemoryRules) {
 }
 
 function findBestRuleMatch(lowerText, combinedRules = []) {
+  const input = String(lowerText || '').toLowerCase().trim();
+  if (!input || !Array.isArray(combinedRules) || combinedRules.length === 0) {
+    return null;
+  }
+
+  // Tokenize meaningful words while stripping bracketed generator tags like [#12]
+  const normalizedInput = input.replace(/\[[^\]]*\]/g, ' ');
+  const inputTokens = normalizedInput
+    .split(/[^a-z0-9>]+/)
+    .map((t) => t.trim())
+    .filter((t) => t.length > 2 && !['the', 'and', 'for', 'with', 'from', 'into', 'not', 'are', 'is'].includes(t));
+
+  let bestRule = null;
+  let bestScore = 0;
+
   for (const rule of combinedRules) {
     if (!rule) continue;
-    if (rule.keyword && lowerText.includes(String(rule.keyword).toLowerCase())) {
-      return rule;
-    }
-    if (rule.flow && hasArrowFlow(lowerText)) {
-      const flowHead = String(rule.flow).split(/\s*(?:->|→|=>)\s*/)[0].toLowerCase();
-      if (flowHead && lowerText.includes(flowHead)) {
-        return rule;
+    let score = 0;
+
+    // 1. Direct keyword or screen substring match
+    const kw = String(rule.keyword || '').replace(/\[[^\]]*\]/g, '').toLowerCase().trim();
+    const screen = String(rule.screen || '').toLowerCase().trim();
+    const flow = String(rule.flow || '').toLowerCase().trim();
+
+    if (kw && input.includes(kw)) score += 12;
+    if (screen && !hasArrowFlow(screen) && input.includes(screen)) score += 8;
+
+    // 2. Arrow flow head/segment match
+    if (flow && hasArrowFlow(input)) {
+      const inputHead = input.split(/\s*(?:->|→|=>)\s*/)[0].trim();
+      const ruleHead = flow.split(/\s*(?:->|→|=>)\s*/)[0].trim();
+      if (inputHead && ruleHead && inputHead === ruleHead) {
+        score += 10;
       }
     }
-    if (rule.screen && lowerText.includes(String(rule.screen).toLowerCase())) {
-      return rule;
+
+    // 3. Weighted word overlap across keyword, flow, screen, description, and results
+    const corpusText = [
+      kw,
+      flow.replace(/->/g, ' '),
+      screen,
+      String(rule.description || ''),
+      String(rule.expectedResult || ''),
+      String(rule.actualResult || '')
+    ]
+      .join(' ')
+      .toLowerCase();
+
+    for (const token of inputTokens) {
+      if (corpusText.includes(token)) {
+        // Domain-specific QA nouns carry higher weight than generic words
+        const isDomainTerm = [
+          'wallet', 'reward', 'rewards', 'cashback', 'coupon', 'coupons',
+          'deals', 'carousel', 'banner', 'badge', 'search', 'plp', 'pdp',
+          'order', 'password', 'login', 'clip', 'clipped', 'observe'
+        ].includes(token);
+        score += isDomainTerm ? 3 : 1;
+      }
+    }
+
+    // 4. Prefer rules that actually carry custom trained overrides or steps
+    if (Array.isArray(rule.steps) && rule.steps.length > 0) score += 2;
+    if (rule.description || rule.expectedResult || rule.actualResult) score += 2;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestRule = rule;
     }
   }
-  return null;
+
+  // Require a minimum score threshold so unrelated inputs do not get forced onto a wrong rule
+  return bestScore >= 4 ? bestRule : null;
 }
 
 // Health check endpoint
 app.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', uptime: process.uptime(), rulesCount: backendMemoryRules.length });
+  const rules = syncBackendMemoryFromDisk();
+  res.status(200).json({ status: 'ok', uptime: process.uptime(), rulesCount: rules.length });
 });
 
 // Backend memory endpoints (kept in server memory + disk, never rendered as a visible rule list in UI)
 app.get('/api/memory/rules', (_req, res) => {
+  const rules = syncBackendMemoryFromDisk();
   res.status(200).json({
     ok: true,
-    count: backendMemoryRules.length,
+    count: rules.length,
     memoryFile: MEMORY_FILE
   });
 });
@@ -248,7 +315,9 @@ function buildFallbackReport({
     }, backendMemoryRules));
   }
 
+  const diskRules = syncBackendMemoryFromDisk();
   const combinedRules = [
+    ...diskRules,
     ...backendMemoryRules,
     ...(Array.isArray(learnedRules) ? learnedRules : [])
   ];
@@ -445,27 +514,27 @@ function buildFallbackReport({
     '- **Expected Result:**',
     `  - ${expectedResult}`,
     '- **Actual Result:**',
-    `  - ${actualResult}`,
-    '- **Notes:**',
-    '  - **Note-1:** Note which platforms reproduce the issue and whether any platform behaves as expected.',
-    '  - **Note-2:** Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
-    `  - **Note-3:** ${note3}`,
-    '- **Evidence:**',
-    '  - Attach screenshots or screen recording showing the issue, active store and account state, and relevant network or console logs.'
-  );
-
-  return lines.join('\n');
-}
-
-// Generate bug report endpoint (uses OpenAI API if OPENAI_API_KEY is set, otherwise clean fallback)
+// Generate bug report endpoint (uses learned_rules_memory.json first, and uses OpenAI only if no learned rule matches)
 app.post('/api/copilot/generate-bug', async (req, res) => {
   try {
     const body = req.body || {};
+    const diskRules = syncBackendMemoryFromDisk();
+    const combinedRules = [
+      ...diskRules,
+      ...backendMemoryRules,
+      ...(Array.isArray(body.learnedRules) ? body.learnedRules : [])
+    ];
+    const matchedRule = findBestRuleMatch(String(body.observation || '').toLowerCase(), combinedRules);
     const apiKey = process.env.OPENAI_API_KEY;
 
-    if (!apiKey) {
+    if (!apiKey || matchedRule) {
       const report = buildFallbackReport(body);
-      return res.status(200).json({ ok: true, report, source: 'fallback' });
+      return res.status(200).json({
+        ok: true,
+        report,
+        source: matchedRule ? 'memory-rule' : 'fallback',
+        matchedRuleId: matchedRule?.id || null
+      });
     }
 
     const prompt = [
