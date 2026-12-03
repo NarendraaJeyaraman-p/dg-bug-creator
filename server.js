@@ -1,10 +1,12 @@
 import express from 'express';
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 // Resolve __dirname in ES module scope
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const MEMORY_FILE = path.join(__dirname, 'learned_rules_memory.json');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,15 +18,210 @@ app.use(express.urlencoded({ extended: true }));
 // Serve static files (including index.html) from the project root
 app.use(express.static(__dirname));
 
+// Load persisted backend memory rules from disk with safe fallback
+function loadBackendMemoryRules() {
+  try {
+    if (!fs.existsSync(MEMORY_FILE)) {
+      return [];
+    }
+    const raw = fs.readFileSync(MEMORY_FILE, 'utf8');
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.warn('Unable to read backend memory file:', err?.message || err);
+    return [];
+  }
+}
+
+// Persist backend memory rules to disk
+function saveBackendMemoryRules(rules) {
+  try {
+    const safeList = Array.isArray(rules) ? rules : [];
+    fs.writeFileSync(MEMORY_FILE, JSON.stringify(safeList, null, 2), 'utf8');
+    return safeList;
+  } catch (err) {
+    console.warn('Unable to persist backend memory file:', err?.message || err);
+    return Array.isArray(rules) ? rules : [];
+  }
+}
+
+let backendMemoryRules = loadBackendMemoryRules();
+
+function hasArrowFlow(text) {
+  return /\s*(?:->|→|=>)\s*/.test(String(text || ''));
+}
+
+function formatArrowSegmentToStep(segment, index) {
+  const clean = String(segment || '').replace(/\s+/g, ' ').trim();
+  const lower = clean.toLowerCase();
+  if (!clean) return null;
+
+  if (lower === 'login' || lower === 'sign in') {
+    return `${index}. Sign in with a registered user account.`;
+  }
+  if (lower === 'deals' || lower === 'deals page') {
+    return `${index}. Navigate to the Deals page.`;
+  }
+  if (lower === 'rewards' || lower === 'rewards section') {
+    return `${index}. Open the Rewards section on the Deals page.`;
+  }
+  if (lower === 'clip the reward' || lower === 'clip reward') {
+    return `${index}. Clip the eligible reward offer.`;
+  }
+  if (lower === 'wallet' || lower === 'dg wallet') {
+    return `${index}. Navigate to Wallet.`;
+  }
+  if (lower === 'observe' || lower === 'verify') {
+    return `${index}. Observe the displayed rewards state, status, and balance in Wallet.`;
+  }
+  if (/^clip\b/i.test(clean)) {
+    return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)} and verify the clipped state.`;
+  }
+  if (/^observe\b/i.test(clean)) {
+    return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)} the screen UI state and displayed data.`;
+  }
+  return `${index}. Navigate to ${clean} and inspect the displayed UI state.`;
+}
+
+function parseArrowFlowToSteps(flowText) {
+  const parts = String(flowText || '')
+    .split(/\s*(?:->|→|=>)\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const formatted = [];
+  parts.forEach((part) => {
+    const step = formatArrowSegmentToStep(part, formatted.length + 1);
+    if (step) formatted.push(step);
+  });
+  return formatted;
+}
+
+// Merge incoming rules with backend memory and return a single deduplicated list
+function upsertMemoryRule(ruleInput, existingRules = backendMemoryRules) {
+  const incoming = ruleInput && typeof ruleInput === 'object' ? ruleInput : {};
+  const keyword = String(incoming.keyword || '').trim().toLowerCase();
+  const flow = hasArrowFlow(incoming.flow || incoming.screen || '')
+    ? String(incoming.flow || incoming.screen || '')
+        .split(/\s*(?:->|→|=>)\s*/)
+        .map((p) => p.trim())
+        .filter(Boolean)
+        .join('->')
+    : '';
+  const screen = String(incoming.screen || flow || '').trim();
+  const steps = Array.isArray(incoming.steps) && incoming.steps.length > 0
+    ? incoming.steps
+    : (flow ? parseArrowFlowToSteps(flow) : []);
+  const description = String(incoming.description || '').trim();
+  const expectedResult = String(incoming.expectedResult || '').trim();
+  const actualResult = String(incoming.actualResult || '').trim();
+  const team = String(incoming.team || '').trim();
+  const assignee = String(incoming.assignee || '').trim();
+
+  if (!keyword && !flow && !screen && !description && !expectedResult && !actualResult) {
+    return Array.isArray(existingRules) ? existingRules : [];
+  }
+
+  const list = Array.isArray(existingRules) ? [...existingRules] : [];
+  const matchIdx = list.findIndex((item) => {
+    if (!item) return false;
+    if (flow && String(item.flow || '').toLowerCase() === flow.toLowerCase()) return true;
+    if (keyword && String(item.keyword || '').toLowerCase() === keyword) return true;
+    return false;
+  });
+
+  const baseItem = matchIdx >= 0 ? list[matchIdx] : {};
+  const merged = {
+    id: baseItem.id || `rule_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    keyword: keyword || baseItem.keyword || '',
+    flow: flow || baseItem.flow || '',
+    screen: screen || baseItem.screen || '',
+    steps: steps.length > 0 ? steps : (Array.isArray(baseItem.steps) ? baseItem.steps : []),
+    description: description || baseItem.description || '',
+    expectedResult: expectedResult || baseItem.expectedResult || '',
+    actualResult: actualResult || baseItem.actualResult || '',
+    team: team || baseItem.team || '',
+    assignee: assignee || baseItem.assignee || '',
+    updatedAt: new Date().toISOString()
+  };
+
+  if (matchIdx >= 0) {
+    list.splice(matchIdx, 1);
+  }
+  list.unshift(merged);
+  return list;
+}
+
+function findBestRuleMatch(lowerText, combinedRules = []) {
+  for (const rule of combinedRules) {
+    if (!rule) continue;
+    if (rule.keyword && lowerText.includes(String(rule.keyword).toLowerCase())) {
+      return rule;
+    }
+    if (rule.flow && hasArrowFlow(lowerText)) {
+      const flowHead = String(rule.flow).split(/\s*(?:->|→|=>)\s*/)[0].toLowerCase();
+      if (flowHead && lowerText.includes(flowHead)) {
+        return rule;
+      }
+    }
+    if (rule.screen && lowerText.includes(String(rule.screen).toLowerCase())) {
+      return rule;
+    }
+  }
+  return null;
+}
+
 // Health check endpoint
 app.get('/health', (_req, res) => {
-  res.status(200).json({ status: 'ok', uptime: process.uptime() });
+  res.status(200).json({ status: 'ok', uptime: process.uptime(), rulesCount: backendMemoryRules.length });
+});
+
+// Backend memory endpoints (kept in server memory + disk, never rendered as a visible rule list in UI)
+app.get('/api/memory/rules', (_req, res) => {
+  res.status(200).json({
+    ok: true,
+    count: backendMemoryRules.length,
+    memoryFile: MEMORY_FILE
+  });
+});
+
+app.post('/api/memory/rules', (req, res) => {
+  try {
+    const body = req.body || {};
+    if (Array.isArray(body.rules)) {
+      let nextList = [...backendMemoryRules];
+      body.rules.forEach((r) => {
+        nextList = upsertMemoryRule(r, nextList);
+      });
+      backendMemoryRules = saveBackendMemoryRules(nextList);
+    } else {
+      backendMemoryRules = saveBackendMemoryRules(upsertMemoryRule(body, backendMemoryRules));
+    }
+    return res.status(200).json({
+      ok: true,
+      message: 'Saved successfully',
+      count: backendMemoryRules.length
+    });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err?.message || 'Failed to save rule in backend memory' });
+  }
+});
+
+app.delete('/api/memory/rules', (_req, res) => {
+  backendMemoryRules = saveBackendMemoryRules([]);
+  return res.status(200).json({ ok: true, message: 'Cleared backend memory', count: 0 });
 });
 
 // Serve index.html on the root route
 app.get('/', (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
+
+function detectWalletBucket(lowerObs) {
+  if (lowerObs.includes('reward') || lowerObs.includes('jfy')) return 'rewards';
+  if (lowerObs.includes('coupon')) return 'coupons';
+  if (lowerObs.includes('cashback')) return 'cashback';
+  return null;
+}
 
 // Helper to build a clean fallback bug report when no external AI key is configured
 function buildFallbackReport({
@@ -35,11 +232,26 @@ function buildFallbackReport({
   storeType = '',
   team = '',
   assignee = '',
+  learnedRules = [],
   fallbackDraft = ''
 }) {
   if (fallbackDraft && typeof fallbackDraft === 'string' && fallbackDraft.trim()) {
     return fallbackDraft.trim();
   }
+
+  // Automatically learn arrow flows sent in observation into backend memory
+  if (hasArrowFlow(observation)) {
+    backendMemoryRules = saveBackendMemoryRules(upsertMemoryRule({
+      keyword: String(observation).split(/\s*(?:->|→|=>)\s*/).slice(0, 3).join(' ').toLowerCase(),
+      flow: observation,
+      screen: observation
+    }, backendMemoryRules));
+  }
+
+  const combinedRules = [
+    ...backendMemoryRules,
+    ...(Array.isArray(learnedRules) ? learnedRules : [])
+  ];
 
   const platformList = Array.isArray(platforms) && platforms.length > 0
     ? platforms.join(', ')
@@ -56,18 +268,55 @@ function buildFallbackReport({
     ? `${storeType} (AI Store: 9800, 11817, 9822, 21456 vs. Omni Store: 6993, 3178, 10300)`
     : 'Specify active store ID and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context';
 
-  // Build specific steps and clean QA prose without generic placeholders or raw typos
+  const matchedRule = findBestRuleMatch(lowerObs, combinedRules);
+
+  let resolvedTitle = titleText;
+  let resolvedTeam = team;
+  let resolvedAssignee = assignee;
+
+  if (matchedRule) {
+    if (matchedRule.team && !resolvedTeam) resolvedTeam = matchedRule.team;
+    if (matchedRule.assignee && !resolvedAssignee) resolvedAssignee = matchedRule.assignee;
+    if (matchedRule.screen && !hasArrowFlow(matchedRule.screen) && !lowerObs.includes(String(matchedRule.screen).toLowerCase())) {
+      resolvedTitle = `${titleText} on ${matchedRule.screen}`;
+    }
+  }
+
   let steps = [
     '1. Sign in with a valid user account and open the Home Page.',
     '2. Inspect the Buy It Again carousel on the Home Page for the active store.',
     '3. Check whether product cards inside the Buy It Again carousel render without errors.'
   ];
-  let detailedDescription = `${titleText} in ${environment}. Shoppers cannot complete the expected flow cleanly with accurate UI state and data.`;
+  let detailedDescription = `${resolvedTitle} in ${environment}. Shoppers cannot complete the expected flow cleanly with accurate UI state and data.`;
   let expectedResult = 'The screen and component should display accurate data and complete the expected flow cleanly.';
-  let actualResult = `${titleText} in ${environment}.`;
+  let actualResult = `${resolvedTitle} in ${environment}.`;
   let note3 = 'Check signed-in vs. guest state, active store context, and relevant network or console responses.';
 
-  if (lowerObs.includes('password') && (lowerObs.includes('my info') || lowerObs.includes('change'))) {
+  const isWallet = lowerObs.includes('wallet') || lowerObs.includes('clipped') || lowerObs.includes('in wallet');
+
+  if (hasArrowFlow(observation)) {
+    const parsedSteps = parseArrowFlowToSteps(observation);
+    if (parsedSteps.length > 0) {
+      steps = parsedSteps;
+    }
+    if (lowerObs.includes('reward')) {
+      resolvedTitle = 'Reward status or availability issue after clipping on Deals and viewing Wallet';
+      detailedDescription = `After signing in and clipping a reward on Deals, the expected reward state in Wallet does not render accurately in ${environment}. Shoppers cannot confirm clipped reward availability or balance in Wallet.`;
+      expectedResult = 'Clipped rewards from Deals should appear in Wallet with accurate status and balance.';
+      actualResult = 'Wallet does not display the expected clipped reward state or balance after clipping on Deals.';
+      note3 = 'Verify Deals reward clipping state, Wallet sync behavior, and related API responses.';
+    }
+  } else if (matchedRule && Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
+    steps = matchedRule.steps;
+  } else if (matchedRule && matchedRule.screen) {
+    steps = hasArrowFlow(matchedRule.screen)
+      ? parseArrowFlowToSteps(matchedRule.screen)
+      : [
+          `1. Sign in with a registered user account and navigate to ${matchedRule.screen}.`,
+          `2. Inspect the primary list, cards, and status indicators on ${matchedRule.screen} for the active store.`,
+          `3. Observe whether expected items and values render accurately on ${matchedRule.screen}.`
+        ];
+  } else if (lowerObs.includes('password') && (lowerObs.includes('my info') || lowerObs.includes('change'))) {
     steps = [
       '1. Sign in with a valid user account and open the My Info screen from account settings.',
       '2. Select the Change Password section, enter current and new password values, and submit.',
@@ -77,6 +326,42 @@ function buildFallbackReport({
     expectedResult = 'The password should update cleanly on the My Info screen and allow signing in with the new password.';
     actualResult = 'Changing the password fails on the My Info screen and does not update the account password.';
     note3 = 'Verify account authentication state, password validation/API errors, and subsequent sign-in behavior.';
+  } else if (isWallet) {
+    const bucket = detectWalletBucket(lowerObs);
+    if (bucket === 'rewards') {
+      resolvedTitle = 'Rewards are not available in DG Wallet > Rewards';
+      steps = [
+        '1. Sign in with a valid user account and open DG Wallet > Rewards.',
+        '2. Inspect the rewards list, reward progress indicator, and available reward cards on DG Wallet > Rewards.',
+        '3. Check whether expected rewards appear accurately under DG Wallet > Rewards.'
+      ];
+      detailedDescription = `Rewards are not available under DG Wallet > Rewards in ${environment}. Shoppers cannot view or redeem available rewards in their wallet.`;
+      expectedResult = 'Available rewards and reward progress should appear under DG Wallet > Rewards with accurate status.';
+      actualResult = 'Rewards are not available under DG Wallet > Rewards.';
+      note3 = 'Verify qualifying reward state, account sync to DG Wallet > Rewards, and rewards API responses.';
+    } else if (bucket === 'coupons') {
+      resolvedTitle = 'Coupons are not available in DG Wallet > Coupons';
+      steps = [
+        '1. Sign in with a valid user account and open DG Wallet > Coupons.',
+        '2. Inspect the clipped coupons list and coupon balance/count on DG Wallet > Coupons.',
+        '3. Check whether expected coupons appear accurately under DG Wallet > Coupons.'
+      ];
+      detailedDescription = `Coupons are not available under DG Wallet > Coupons in ${environment}. Shoppers cannot view or apply clipped coupons in their wallet.`;
+      expectedResult = 'Clipped and available coupons should appear under DG Wallet > Coupons with accurate status and counts.';
+      actualResult = 'Coupons are not available under DG Wallet > Coupons.';
+      note3 = 'Verify coupon clipping sync to DG Wallet > Coupons, expiration/store eligibility, and coupon API responses.';
+    } else if (bucket === 'cashback') {
+      resolvedTitle = 'Clipped cashback is not available in DG Wallet > Cashback';
+      steps = [
+        '1. Sign in with a valid user account and open DG Wallet > Cashback.',
+        '2. Inspect the clipped cashback list and cashback balance summary on DG Wallet > Cashback.',
+        '3. Check whether expected cashback items and balance appear accurately under DG Wallet > Cashback.'
+      ];
+      detailedDescription = `Clipped cashback is not available under DG Wallet > Cashback in ${environment}. Shoppers cannot verify clipped cashback status or balance in their wallet.`;
+      expectedResult = 'Clipped cashback offers should appear under DG Wallet > Cashback with accurate status and balance.';
+      actualResult = 'Clipped cashback is not available under DG Wallet > Cashback.';
+      note3 = 'Verify Deals clipping sync to DG Wallet > Cashback, account state, and cashback API responses.';
+    }
   } else if (lowerObs.includes('deals') || lowerObs.includes('coupon')) {
     steps = [
       '1. Sign in with a valid user account and open Deals.',
@@ -87,16 +372,6 @@ function buildFallbackReport({
     expectedResult = 'Unclipped offers on the Deals page should load and render available cards so shoppers can view and clip them.';
     actualResult = 'Offers fail to load on the Deals page, leaving the list empty or stuck in a loading state.';
     note3 = 'Check unclipped offers on Deals before clipping, active store ID, and Deals/coupon API responses.';
-  } else if (lowerObs.includes('clipped') && lowerObs.includes('cashback')) {
-    steps = [
-      '1. Sign in with a valid user account and clip a cashback offer on Deals.',
-      '2. Open DG Wallet > Cashback and inspect the clipped cashback list and balance summary.',
-      '3. Check whether the clipped cashback item and balance appear accurately under DG Wallet > Cashback.'
-    ];
-    detailedDescription = `Clipped cashback is not available under DG Wallet > Cashback in ${environment}. Shoppers cannot verify clipped cashback status or balance in their wallet.`;
-    expectedResult = 'Clipped cashback offers should appear under DG Wallet > Cashback with accurate status and balance.';
-    actualResult = 'Clipped cashback is not available under DG Wallet > Cashback.';
-    note3 = 'Verify Deals clipping sync to DG Wallet > Cashback, account state, and cashback API responses.';
   } else if (lowerObs.includes('reward') || lowerObs.includes('jfy')) {
     steps = [
       '1. Sign in with a valid user account and open DG Wallet > Rewards.',
@@ -129,24 +404,37 @@ function buildFallbackReport({
     note3 = 'Verify order fulfillment/cancellation state, account context, and Order Details API responses.';
   }
 
+  // Apply saved rule overrides directly to description, expected result, and actual result
+  if (matchedRule) {
+    if (matchedRule.description && String(matchedRule.description).trim()) {
+      detailedDescription = String(matchedRule.description).trim();
+    }
+    if (matchedRule.expectedResult && String(matchedRule.expectedResult).trim()) {
+      expectedResult = String(matchedRule.expectedResult).trim();
+    }
+    if (matchedRule.actualResult && String(matchedRule.actualResult).trim()) {
+      actualResult = String(matchedRule.actualResult).trim();
+    }
+  }
+
   const lines = [
-    `### Bug: DG WEB & APP(${platformList})- ${titleText}`,
+    `### Bug: DG WEB & APP(${platformList})- ${resolvedTitle}`,
     '',
     '- **Build:**',
     `  - Web: ${builds.web || environment}`,
-    `  - iOS: ${builds.ios || 'Latest Stage build'}`,
-    `  - Android: ${builds.android || 'Latest Stage build'}`,
+    `  - iOS: ${builds.ios || `Latest ${environment} build`}`,
+    `  - Android: ${builds.android || `Latest ${environment} build`}`,
     `- **Environment:** ${environment}`,
     `- **Platforms:** ${platformList}`,
     '- **Test Configuration:**',
     `  - Store: ${storeLine}`
   ];
 
-  if (team && String(team).trim()) {
-    lines.push(`- **Team:** ${String(team).trim()}`);
+  if (resolvedTeam && String(resolvedTeam).trim()) {
+    lines.push(`- **Team:** ${String(resolvedTeam).trim()}`);
   }
-  if (assignee && String(assignee).trim()) {
-    lines.push(`- **Assignee:** ${String(assignee).trim()}`);
+  if (resolvedAssignee && String(resolvedAssignee).trim()) {
+    lines.push(`- **Assignee:** ${String(resolvedAssignee).trim()}`);
   }
 
   lines.push(
@@ -182,7 +470,7 @@ app.post('/api/copilot/generate-bug', async (req, res) => {
 
     const prompt = [
       'Format a single Dollar General QA bug report cleanly without extra commentary.',
-      'Use specific screens (Home Page, Deals, DG Wallet > Rewards, DG Wallet > Cashback, Search > PLP > PDP, Order Details) and named UI components.',
+      'Use specific screens (Home Page, Deals, DG Wallet > Rewards, DG Wallet > Cashback, DG Wallet > Coupons, Search > PLP > PDP, Order Details) and named UI components.',
       'Do not copy raw typos or repeat the full platform list in Note-1.',
       `Input: ${JSON.stringify(body)}`
     ].join('\n');
@@ -335,6 +623,7 @@ app.post('/api/jira/create-bug', async (req, res) => {
       return res.status(200).json({
         ok: true,
         preparedOnly: true,
+        ipAllowlistBlocked: true,
         message: `Prepared Jira bug payload for project ${resolvedProjectKey} | Summary: ${summary} (Jira IP allowlist blocked direct API call: ${combinedError})`,
         warning: `Jira blocked direct API creation (${jiraResp.status}) for ${resolvedProjectKey}: ${combinedError}`,
         payload: {
