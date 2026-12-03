@@ -141,7 +141,7 @@
           <textarea
             id="problemInput"
             rows="3"
-            placeholder="Example: Rewards are not loading on Deals page, clipped cashback is missing in wallet, or Buy It Again corousel is empty on Home Page..."
+            placeholder="Example: Not able to change password in my info screen, rewards are not loading on Deals page, or clipped cashback is not available in wallet..."
             class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
           ></textarea>
         </div>
@@ -440,7 +440,15 @@
     // Capability matrix routing rules from DG team matrix
     const CAPABILITY_RULES = [
       {
-        keywords: ['coupon ux', 'deals pop-up', 'deals popup', 'burn coupons', 'wallet', 'mydg', 'mydg+', 'membership', 'subscription', 'rewards ux', 'cash back ux', 'cashback ux', 'rebates', 'dg benefits', 'partner benefits', 'clipped cash back', 'clipped cashback'],
+        keywords: ['my info', 'change password', 'password', 'account creation', 'sign up', 'signup', '1pd', 'customer data', 'dsar', 'coupon account', 'phone number', 'email', 'otp', 'verification'],
+        team: 'Customer Data Management',
+        assignee: 'Garrett',
+        priority: 'P1 (High)',
+        severity: 'High',
+        label: 'customer-data'
+      },
+      {
+        keywords: ['coupon', 'coupons', 'coupon ux', 'deals', 'deals pop-up', 'deals popup', 'burn coupons', 'wallet', 'mydg', 'mydg+', 'membership', 'subscription', 'rewards ux', 'cash back ux', 'cashback ux', 'rebates', 'dg benefits', 'partner benefits', 'clipped cash back', 'clipped cashback'],
         team: 'Ecomm Experience & Loyalty (Agilitee)',
         assignee: 'Peter Talpey',
         priority: 'P1 (High)',
@@ -454,14 +462,6 @@
         priority: 'P1 (High)',
         severity: 'High',
         label: 'snap-ebt'
-      },
-      {
-        keywords: ['account creation', 'sign up', 'signup', '1pd', 'customer data', 'dsar', 'coupon account'],
-        team: 'Customer Data Management',
-        assignee: 'Garrett',
-        priority: 'P1 (High)',
-        severity: 'High',
-        label: 'customer-data'
       },
       {
         keywords: ['fast catalog', 'odl', 'feed management', 'vendor feeds', 'pim front end', 'inventory table', 'omni', 'eio', 'catalog'],
@@ -488,7 +488,7 @@
         label: 'dgmn-ads'
       },
       {
-        keywords: ['coupon/reward ui', 'reward ui', 'coupon ui', 'aem', 'dam', 'cms', 'asset + content'],
+        keywords: ['coupon/reward ui', 'reward ui', 'aem', 'dam', 'cms', 'asset + content'],
         team: 'Asset + Content Management',
         assignee: 'Nick Amaral',
         priority: 'P2 (Medium)',
@@ -512,7 +512,7 @@
         label: 'popshelf'
       },
       {
-        keywords: ['cart', 'checkout', 'promo engine', 'discount', 'coupons', 'promo', 'stacking', 'apportionment', 'manuf offers', 'place order', 'slotting', 'fulfillment', 'payments', 'fraud', 'tax', 'shopping list', 'inventory logic', 'transactional messaging', 'doordash', 'fedex', 'pos', 'order analysis', 'order lifecycle', 'cancel', 'substitutions', 'finance', 'oms', 'refunds', 'analytics', '1010', 'snowflake', 'power bi', 'buy it again', 'order details'],
+        keywords: ['cart', 'checkout', 'promo engine', 'discount', 'promo', 'stacking', 'apportionment', 'manuf offers', 'place order', 'slotting', 'fulfillment', 'payments', 'fraud', 'tax', 'shopping list', 'inventory logic', 'transactional messaging', 'doordash', 'fedex', 'pos', 'order analysis', 'order lifecycle', 'cancel', 'substitutions', 'finance', 'oms', 'refunds', 'analytics', '1010', 'snowflake', 'power bi', 'buy it again', 'order details'],
         team: 'Ecomm Pre+Post Purchase',
         assignee: 'Neha Karani',
         priority: 'P1 (High)',
@@ -568,7 +568,6 @@
       return list.length > 0 ? list : ['Web', 'iOS', 'Android'];
     }
 
-    // Cleanly normalize common typos without copying raw user typos into QA prose
     function cleanNormalizedText(rawText) {
       let cleaned = String(rawText || '')
         .replace(/^(bug|issue|defect)\s*:\s*/i, '')
@@ -583,14 +582,19 @@
     }
 
     function buildBugTitle(rawProblem, lower) {
+      if (lower.includes('password') && (lower.includes('my info') || lower.includes('change'))) {
+        return 'Unable to change password on My Info screen';
+      }
       if (lower.includes('deals') && lower.includes('reward')) {
         return 'Rewards fail to load on Deals page';
       }
       if (lower.includes('deals') && lower.includes('cashback')) {
         return 'Cashback offers fail to display on Deals page';
       }
-      if (lower.includes('deals') && (lower.includes('coupon') || lower.includes('load') || lower.includes('missing') || lower.includes('empty'))) {
-        return 'Coupons fail to load on Deals page';
+      if (lower.includes('coupon') && (lower.includes('not loading') || lower.includes('fail to load') || lower.includes('loading') || lower.includes('empty') || lower.includes('missing') || lower.includes('deals'))) {
+        return lower.includes('deals')
+          ? 'Coupons fail to load on Deals page'
+          : 'Coupons fail to load on Deals page';
       }
       if (lower.includes('clipped') && lower.includes('cashback') && (lower.includes('wallet') || lower.includes('not available') || lower.includes('missing'))) {
         return 'Clipped cashback is not available in DG Wallet > Cashback';
@@ -677,7 +681,15 @@
 
     // Force specific DG screens and named UI components/sections in every step
     function buildSpecificSteps(lower) {
-      if (lower.includes('deals')) {
+      if (lower.includes('password') && (lower.includes('my info') || lower.includes('change'))) {
+        return [
+          '1. Sign in with a valid user account and open the My Info screen from account settings.',
+          '2. Select the Change Password option/section, enter current and new password fields, and submit the update.',
+          '3. Observe whether the password updates cleanly or fails with an error or unchanged account state.'
+        ];
+      }
+
+      if (lower.includes('deals') || lower.includes('coupon')) {
         if (lower.includes('reward')) {
           return [
             '1. Sign in with a valid user account and open Deals.',
@@ -694,8 +706,16 @@
         }
         return [
           '1. Sign in with a valid user account and open Deals.',
-          '2. Inspect the unclipped coupons, cashback, and rewards list on Deals prior to clipping.',
-          '3. Check whether offer cards render or remain stuck in a loading, empty, or error state.'
+          '2. Inspect the unclipped coupons list on Deals prior to clipping.',
+          '3. Check whether coupon cards load or remain stuck in a loading, empty, or error state.'
+        ];
+      }
+
+      if (lower.includes('clipped') && lower.includes('cashback')) {
+        return [
+          '1. Sign in with a valid user account and clip a cashback offer on Deals.',
+          '2. Open DG Wallet > Cashback and inspect the clipped cashback list and cashback balance summary.',
+          '3. Check whether the clipped cashback item and balance appear accurately under DG Wallet > Cashback.'
         ];
       }
 
@@ -774,12 +794,17 @@
 
       const steps = buildSpecificSteps(lower);
 
-      let detailedDescription = `${shortTitle} in ${env}. Users cannot complete the expected flow cleanly with accurate data.`;
-      let expectedResult = 'The screen should display accurate data and complete the expected flow cleanly.';
+      let detailedDescription = `${shortTitle} in ${env}. Shoppers cannot complete the expected flow cleanly with accurate UI state and data.`;
+      let expectedResult = 'The screen and component should display accurate data and complete the expected flow cleanly.';
       let actualResult = `${shortTitle} in ${env}.`;
-      let note3 = 'Check signed-in vs. guest state, active store context, and reproducibility across reloads.';
+      let note3 = 'Check signed-in vs. guest state, active store context, and relevant network or console responses.';
 
-      if (lower.includes('deals') && lower.includes('reward')) {
+      if (lower.includes('password') && (lower.includes('my info') || lower.includes('change'))) {
+        detailedDescription = `Users are unable to change their password on the My Info screen in ${env}. This prevents account holders from updating their account credentials.`;
+        expectedResult = 'The password should update cleanly on the My Info screen and allow signing in with the new password.';
+        actualResult = 'Changing the password fails on the My Info screen and does not update the account password.';
+        note3 = 'Verify account authentication state, validation/API error responses, and sign-in behavior after update.';
+      } else if (lower.includes('deals') && lower.includes('reward')) {
         detailedDescription = `Rewards fail to load on the Deals page in ${env} prior to clipping. Shoppers cannot view or clip available rewards on Deals.`;
         expectedResult = 'Unclipped rewards on the Deals page should load and display clearly so shoppers can view and clip them.';
         actualResult = 'Rewards fail to load on the Deals page, leaving the rewards list empty or stuck in a loading state.';
@@ -794,6 +819,11 @@
         expectedResult = 'Unclipped coupons on the Deals page should load and display clearly so shoppers can view and clip them.';
         actualResult = 'Coupons fail to load on the Deals page, leaving the offers list empty or stuck in a loading state.';
         note3 = 'Check unclipped offers on Deals before clipping, active store ID, and Deals API responses.';
+      } else if (lower.includes('coupon')) {
+        detailedDescription = `Coupons fail to load on the Deals page in ${env} prior to clipping. Shoppers cannot view, search, or clip available coupons on Deals.`;
+        expectedResult = 'Unclipped coupons on the Deals page should load and render available offer cards so shoppers can view and clip them.';
+        actualResult = 'Coupons fail to load on the Deals page, leaving the coupons list empty or stuck in a loading state.';
+        note3 = 'Check unclipped coupons on Deals before clipping, active store ID, and coupon API responses.';
       } else if (lower.includes('clipped') && lower.includes('cashback')) {
         detailedDescription = `Clipped cashback does not appear under DG Wallet > Cashback in ${env}. Shoppers cannot verify clipped cashback status or balance in their wallet.`;
         expectedResult = 'Clipped cashback offers should appear under DG Wallet > Cashback with accurate status and balance.';
