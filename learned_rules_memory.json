@@ -1,0 +1,859 @@
+[
+  {
+    "id": "rule_1796307834017_sv2u7",
+    "keyword": "gam banners missing on home,deals, plp, pdp, and category pages",
+    "flow": "LOGIN->Check gam banner is available in i)Homepage,ii)Coupons Page iii)Product Listing Page (PLP) iv)Product Details Page (PDP) v)Category Page->Observe the GAM banner placements on each page.",
+    "screen": "LOGIN ->Check gam banner is available in i)Homepage,ii)Coupons Page iii)Product Listing Page (PLP) iv)Product Details Page (PDP) v)Category Page->Observe the GAM banner placements on each page.",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Check gam banner is available in i)Homepage,ii)Coupons Page iii)Product Listing Page (PLP) iv)Product Details Page (PDP) v)Category Page and inspect the displayed UI state.",
+      "3. Observe the GAM banner placements on each page."
+    ],
+    "description": "",
+    "expectedResult": "GAM banners should be displayed on: Home Page Coupons Page PLP PDP Category Page",
+    "actualResult": "We are unable to see gam-banners across all the pages",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:23:54.017Z"
+  },
+  {
+    "id": "rule_1796307835017_k8m2p",
+    "keyword": "snap badge missing in buy it again section",
+    "flow": "LOGIN->Home Page->Buy It Again carousel->Observe SNAP badge on eligible items.",
+    "screen": "LOGIN -> Home Page -> Buy It Again carousel",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Home Page.",
+      "3. Navigate to Buy It Again carousel.",
+      "4. Observe SNAP badge on eligible items."
+    ],
+    "description": "",
+    "expectedResult": "SNAP badge should be displayed for SNAP EBT eligible products in Buy It Again",
+    "actualResult": "We are unable to see SNAP badge on eligible items in Buy It Again section",
+    "team": "SNAP (Slalom)",
+    "assignee": "Kevin Guthrine",
+    "updatedAt": "2026-12-03T14:25:10.112Z"
+  },
+  {
+    "id": "rule_1796307836017_x4n9q",
+    "keyword": "buy it again carousel renders empty on home page",
+    "flow": "LOGIN->Home Page->Buy It Again carousel->Observe items in carousel.",
+    "screen": "LOGIN -> Home Page -> Buy It Again carousel",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Home Page.",
+      "3. Navigate to Buy It Again carousel.",
+      "4. Observe items in carousel."
+    ],
+    "description": "",
+    "expectedResult": "Buy It Again carousel should display previously purchased items on Home Page",
+    "actualResult": "Buy It Again carousel renders empty on Home Page despite prior purchases",
+    "team": "Ecomm Pre+Post Purchase",
+    "assignee": "Neha Karani",
+    "updatedAt": "2026-12-03T14:26:05.309Z"
+  },
+  {
+    "id": "rule_1796307837017_r2w7t",
+    "keyword": "recently viewed section not updating after viewing pdp",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Home Page->Recently Viewed carousel->Observe recently viewed items.",
+    "screen": "Home Page -> Recently Viewed carousel",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Home Page.",
+      "6. Navigate to Recently Viewed carousel.",
+      "7. Observe recently viewed items."
+    ],
+    "description": "",
+    "expectedResult": "Recently Viewed carousel on Home Page should display recently viewed products",
+    "actualResult": "Recently Viewed section is not updating after viewing PDP",
+    "team": "Ecomm Pre+Post Purchase",
+    "assignee": "Neha Karani",
+    "updatedAt": "2026-12-03T14:26:40.105Z"
+  },
+  {
+    "id": "rule_1796307838017_m9p4v",
+    "keyword": "commerce banner displays products different from api response",
+    "flow": "LOGIN->Home Page->Commerce Banner->Compare UI products with API response.",
+    "screen": "LOGIN -> Home Page -> Commerce Banner",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Home Page.",
+      "3. Navigate to Commerce Banner.",
+      "4. Compare UI products with API response."
+    ],
+    "description": "",
+    "expectedResult": "Commerce Banner should display the exact products returned by the API response",
+    "actualResult": "Commerce Banner displays products different from the API response",
+    "team": "DGMN",
+    "assignee": "Abhijit Chanda",
+    "updatedAt": "2026-12-03T14:27:18.441Z"
+  },
+  {
+    "id": "rule_1796307839017_t7b3c",
+    "keyword": "commerce banner products change unexpectedly after scrolling",
+    "flow": "LOGIN->Home Page->Commerce Banner->Scroll Home Page->Observe Commerce Banner items.",
+    "screen": "LOGIN -> Home Page -> Commerce Banner",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Home Page.",
+      "3. Navigate to Commerce Banner.",
+      "4. Navigate to Scroll Home Page.",
+      "5. Observe Commerce Banner items."
+    ],
+    "description": "",
+    "expectedResult": "Commerce Banner should remain consistent and not change unexpectedly after scrolling",
+    "actualResult": "Commerce Banner products change unexpectedly after scrolling",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:27:55.812Z"
+  },
+  {
+    "id": "rule_1796307840017_h5j8d",
+    "keyword": "tapping dg story opens blank screen",
+    "flow": "LOGIN->Home Page->DG Stories->Tap story->Observe story viewer screen.",
+    "screen": "LOGIN -> Home Page -> DG Stories",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Home Page.",
+      "3. Navigate to DG Stories.",
+      "4. Navigate to Tap story.",
+      "5. Observe story viewer screen."
+    ],
+    "description": "",
+    "expectedResult": "Tapping a DG Story should open the story viewer and display story content",
+    "actualResult": "Tapping a DG Story opens a blank screen",
+    "team": "Asset + Content Management",
+    "assignee": "Nick Amaral",
+    "updatedAt": "2026-12-03T14:28:42.815Z"
+  },
+  {
+    "id": "rule_1796307841017_z3k6f",
+    "keyword": "selected store changes automatically after relaunch",
+    "flow": "LOGIN->Store Selector->Select store->Relaunch app->Home Page->Observe active store.",
+    "screen": "Store Selector -> Home Page",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Store Selector.",
+      "3. Navigate to Select store.",
+      "4. Navigate to Relaunch app.",
+      "5. Navigate to Home Page.",
+      "6. Observe active store."
+    ],
+    "description": "",
+    "expectedResult": "Selected store should persist across app relaunch without changing automatically",
+    "actualResult": "Selected store changes automatically after relaunch",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:29:19.304Z"
+  },
+  {
+    "id": "rule_1796307842017_w8r1n",
+    "keyword": "duplicate store 2174 gallatin pike n with conflicting fulfillment availability",
+    "flow": "Store Selector->Search ZIP 37115->Inspect 2174 Gallatin Pike N results->Observe availability badges.",
+    "screen": "Store Selector / Store Locator",
+    "steps": [
+      "1. Navigate to Store Selector.",
+      "2. Navigate to Search ZIP 37115.",
+      "3. Navigate to Inspect 2174 Gallatin Pike N results.",
+      "4. Observe availability badges."
+    ],
+    "description": "",
+    "expectedResult": "2174 Gallatin Pike N should appear once with accurate and consistent delivery and pickup availability",
+    "actualResult": "2174 Gallatin Pike N appears twice with conflicting fulfillment availability",
+    "team": "Product & Store Data Management",
+    "assignee": "Natalie Kassabian",
+    "updatedAt": "2026-12-03T14:29:50.620Z"
+  },
+  {
+    "id": "rule_1796307843017_q2v9s",
+    "keyword": "make this my store not persisting store selection",
+    "flow": "Store Selector->Search store->Make This My Store->Observe selected store.",
+    "screen": "Store Selector -> Make This My Store",
+    "steps": [
+      "1. Navigate to Store Selector.",
+      "2. Navigate to Search store.",
+      "3. Navigate to Make This My Store.",
+      "4. Observe selected store."
+    ],
+    "description": "",
+    "expectedResult": "Selecting Make This My Store should set and persist the chosen store",
+    "actualResult": "Make This My Store does not persist the selected store",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:30:22.410Z"
+  },
+  {
+    "id": "rule_1796307844017_p6x2l",
+    "keyword": "oidc sign in displays blank white screen",
+    "flow": "Sign Up for myDG->OIDC Sign In->Observe authentication screen.",
+    "screen": "Sign Up for myDG -> OIDC Sign In",
+    "steps": [
+      "1. Navigate to Sign Up for myDG.",
+      "2. Navigate to OIDC Sign In.",
+      "3. Observe authentication screen."
+    ],
+    "description": "",
+    "expectedResult": "OIDC sign-in screen should load cleanly without a blank white screen",
+    "actualResult": "OIDC sign in displays a blank white screen",
+    "team": "Customer Data Management",
+    "assignee": "Garrett",
+    "updatedAt": "2026-12-03T14:31:02.904Z"
+  },
+  {
+    "id": "rule_1796307845017_g4c8y",
+    "keyword": "oidc account creation fails on web sign up flow",
+    "flow": "Sign Up for myDG->Enter First Name, Last Name, Email->Set Password->Verify Phone Number->Enter Verification Code->Birthday Screen->Home Page",
+    "screen": "Sign Up for myDG -> Birthday Screen -> Home Page",
+    "steps": [
+      "1. Navigate to Sign Up for myDG.",
+      "2. Navigate to Enter First Name, Last Name, Email.",
+      "3. Navigate to Set Password.",
+      "4. Navigate to Verify Phone Number.",
+      "5. Navigate to Enter Verification Code.",
+      "6. Navigate to Birthday Screen.",
+      "7. Navigate to Home Page and observe account creation result."
+    ],
+    "description": "",
+    "expectedResult": "User should complete OIDC account creation and reach the Home Page",
+    "actualResult": "OIDC account creation fails on the web sign-up flow",
+    "team": "Customer Data Management",
+    "assignee": "Garrett",
+    "updatedAt": "2026-12-03T14:31:45.118Z"
+  },
+  {
+    "id": "rule_1796307846017_b9d5e",
+    "keyword": "partial account fails to resume on sign in after leaving flow",
+    "flow": "Sign Up->Set Password->Verify Phone->Verify Code->Leave Flow->Sign In->Verify Phone->Verification Code->Home Page",
+    "screen": "Sign Up -> Sign In -> Verification Code -> Home Page",
+    "steps": [
+      "1. Navigate to Sign Up.",
+      "2. Navigate to Set Password.",
+      "3. Navigate to Verify Phone.",
+      "4. Navigate to Verify Code.",
+      "5. Navigate to Leave Flow.",
+      "6. Navigate to Sign In.",
+      "7. Navigate to Verify Phone.",
+      "8. Navigate to Verification Code.",
+      "9. Navigate to Home Page and observe partial account resume behavior."
+    ],
+    "description": "",
+    "expectedResult": "User returning after leaving a partial account flow should resume and complete registration to Home Page",
+    "actualResult": "Partial account fails to resume and complete on Sign In",
+    "team": "Customer Data Management",
+    "assignee": "Garrett",
+    "updatedAt": "2026-12-03T14:32:14.228Z"
+  },
+  {
+    "id": "rule_1796307847017_j1m7k",
+    "keyword": "oidc phone verification code not received for entered number",
+    "flow": "Sign Up for myDG->Verify Phone Number->Enter Verification Code->Observe OTP delivery.",
+    "screen": "Sign Up for myDG -> Verify Phone Number",
+    "steps": [
+      "1. Navigate to Sign Up for myDG.",
+      "2. Navigate to Verify Phone Number.",
+      "3. Navigate to Enter Verification Code.",
+      "4. Observe OTP delivery."
+    ],
+    "description": "",
+    "expectedResult": "Verification code should be sent to the currently entered phone number",
+    "actualResult": "Verification code is not received for the entered phone number",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:32:50.512Z"
+  },
+  {
+    "id": "rule_1796307848017_n5t3w",
+    "keyword": "oidc email shows not verified after verification in my info",
+    "flow": "LOGIN->My Account->My Info->Personal Details->Email Verification->Observe Email (Not Verified) status.",
+    "screen": "My Account -> My Info -> Personal Details",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Info.",
+      "4. Navigate to Personal Details.",
+      "5. Navigate to Email Verification.",
+      "6. Observe Email (Not Verified) status."
+    ],
+    "description": "",
+    "expectedResult": "Email status should update to verified after completing email verification",
+    "actualResult": "Email shows Not Verified after verification in OIDC My Info",
+    "team": "Customer Data Management",
+    "assignee": "Garrett",
+    "updatedAt": "2026-12-03T14:33:25.551Z"
+  },
+  {
+    "id": "rule_1796307849017_f8q2z",
+    "keyword": "verify email button not displayed in oidc my info",
+    "flow": "LOGIN->My Account->My Info->Personal Details->Email Verification->Observe Verify button.",
+    "screen": "My Account -> My Info -> Personal Details",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Info.",
+      "4. Navigate to Personal Details.",
+      "5. Navigate to Email Verification.",
+      "6. Observe Verify button."
+    ],
+    "description": "",
+    "expectedResult": "Verify button should display for unverified email in OIDC My Info",
+    "actualResult": "Verify button is not displayed for email",
+    "team": "Customer Data Management",
+    "assignee": "Garrett",
+    "updatedAt": "2026-12-03T14:34:02.119Z"
+  },
+  {
+    "id": "rule_1796307850017_c7a1m",
+    "keyword": "verification email not received after editing email in oidc my info",
+    "flow": "LOGIN->My Account->My Information->Edit Email->Send Verification Code->Verification Email->Check inbox.",
+    "screen": "My Account -> My Information -> Verification Email",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Information.",
+      "4. Navigate to Edit Email.",
+      "5. Navigate to Send Verification Code.",
+      "6. Navigate to Verification Email.",
+      "7. Navigate to Check inbox and observe verification email delivery."
+    ],
+    "description": "",
+    "expectedResult": "Verification email should be delivered to the updated email address",
+    "actualResult": "Verification email is not received after updating email",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:34:40.783Z"
+  },
+  {
+    "id": "rule_1796307851017_v3r8p",
+    "keyword": "employee registration cta missing in oidc my info",
+    "flow": "LOGIN->My Account->My Info->Employee Registration->Observe CTA visibility.",
+    "screen": "My Account -> My Info -> Employee Registration",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Info.",
+      "4. Navigate to Employee Registration.",
+      "5. Observe CTA visibility."
+    ],
+    "description": "",
+    "expectedResult": "Employee Registration option should display and launch the employee registration flow",
+    "actualResult": "Employee Registration CTA is missing in OIDC My Info",
+    "team": "Customer Data Management",
+    "assignee": "Garrett",
+    "updatedAt": "2026-12-03T14:35:18.904Z"
+  },
+  {
+    "id": "rule_1796307852017_s9l2d",
+    "keyword": "legacy my info phone updated but otp sent to old number",
+    "flow": "LOGIN->My Account->My Info->Edit Phone->Request OTP->Observe recipient phone number.",
+    "screen": "My Account -> My Info -> Edit Phone",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Info.",
+      "4. Navigate to Edit Phone.",
+      "5. Navigate to Request OTP.",
+      "6. Observe recipient phone number."
+    ],
+    "description": "",
+    "expectedResult": "OTP should be sent to the newly updated phone number",
+    "actualResult": "Phone number is updated in Legacy My Info but OTP is sent to the old number",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:35:52.190Z"
+  },
+  {
+    "id": "rule_1796307853017_d2w6k",
+    "keyword": "legacy my info biometrics toggle not saved after relaunch",
+    "flow": "LOGIN->My Account->My Info->Biometrics->Relaunch app->Observe toggle state.",
+    "screen": "My Account -> My Info -> Biometrics",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Info.",
+      "4. Navigate to Biometrics.",
+      "5. Navigate to Relaunch app.",
+      "6. Observe toggle state."
+    ],
+    "description": "",
+    "expectedResult": "Biometrics toggle state should persist after relaunching the app",
+    "actualResult": "Biometrics toggle state is not saved after relaunch",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:36:27.441Z"
+  },
+  {
+    "id": "rule_1796307854017_h8q4z",
+    "keyword": "legacy my info employee info page not loading",
+    "flow": "LOGIN->My Account->My Info->Employee Info->Observe page load state.",
+    "screen": "My Account -> My Info -> Employee Info",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to My Account.",
+      "3. Navigate to My Info.",
+      "4. Navigate to Employee Info.",
+      "5. Observe page load state."
+    ],
+    "description": "",
+    "expectedResult": "Employee Info page should load cleanly and display employee details",
+    "actualResult": "Employee Info page fails to load",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:37:01.664Z"
+  },
+  {
+    "id": "rule_1796307855017_k5n7x",
+    "keyword": "searching coke zero returns coke products but not coke zero",
+    "flow": "Search Product->Search 'coke zero'->PLP->Observe returned products.",
+    "screen": "Search Product -> PLP",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'coke zero'.",
+      "3. Navigate to PLP.",
+      "4. Observe returned products."
+    ],
+    "description": "",
+    "expectedResult": "Searching 'coke zero' should return relevant Coke Zero products",
+    "actualResult": "Searching 'coke zero' returns regular Coke products but omits Coke Zero products",
+    "team": "Search, Browse, SEO",
+    "assignee": "Akshita Khetarpa",
+    "updatedAt": "2026-12-03T14:37:39.018Z"
+  },
+  {
+    "id": "rule_1796307856017_m3v9b",
+    "keyword": "ai store 9800 returning standard search instead of ai search",
+    "flow": "Store Selector->AI Store 9800->Search Product->Search 'lays'->Observe search results and API calls.",
+    "screen": "Store Selector -> Search Product -> PLP",
+    "steps": [
+      "1. Navigate to Store Selector.",
+      "2. Navigate to AI Store 9800.",
+      "3. Navigate to Search Product.",
+      "4. Navigate to Search 'lays'.",
+      "5. Observe search results and API calls."
+    ],
+    "description": "",
+    "expectedResult": "AI Store 9800 should trigger AI Search and return AI Search results for queries like 'lays'",
+    "actualResult": "AI Store 9800 returns standard search results instead of AI Search results",
+    "team": "Search, Browse, SEO",
+    "assignee": "Akshita Khetarpa",
+    "updatedAt": "2026-12-03T14:38:15.902Z"
+  },
+  {
+    "id": "rule_1796307857017_p8t1j",
+    "keyword": "providerid missing in search category and pdp api requests",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Category Page->Inspect API request payload.",
+    "screen": "Search Product -> PLP -> PDP -> Category Page",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Category Page.",
+      "6. Navigate to Inspect API request payload and observe providerId."
+    ],
+    "description": "",
+    "expectedResult": "providerId should be included in Search, Category, and PDP API requests",
+    "actualResult": "providerId is missing in Search, Category, and PDP API requests",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:38:52.419Z"
+  },
+  {
+    "id": "rule_1796307858017_z4w6c",
+    "keyword": "selecting sponsored product opens different product pdp",
+    "flow": "Search Product->Search 'lays'->PLP->Sponsored Products->Tap item->Observe opened PDP.",
+    "screen": "Search Product -> PLP -> PDP",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to Sponsored Products.",
+      "5. Navigate to Tap item.",
+      "6. Observe opened PDP."
+    ],
+    "description": "",
+    "expectedResult": "Tapping a sponsored product should open the PDP for that exact product",
+    "actualResult": "Selecting a sponsored product opens a different product PDP",
+    "team": "DGMN",
+    "assignee": "Abhijit Chanda",
+    "updatedAt": "2026-12-03T14:39:28.317Z"
+  },
+  {
+    "id": "rule_1796307859017_y2q8f",
+    "keyword": "deal visible on pdp but missing on plp",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Compare deal badge on PLP and PDP.",
+    "screen": "Search Product -> PLP -> PDP",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Compare deal badge on PLP and PDP."
+    ],
+    "description": "",
+    "expectedResult": "Deals and coupons should display consistently on both PLP and PDP for eligible products",
+    "actualResult": "Deal is visible on PDP but missing on PLP",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:40:05.114Z"
+  },
+  {
+    "id": "rule_1796307860017_g9d5n",
+    "keyword": "coupons not displayed on pdp for m&m peg bag",
+    "flow": "Search Product->Search 'M&M'->PLP->Select M&M'S Milk Chocolate Candy Peg Bag, 2.55 oz->PDP->Observe coupons section.",
+    "screen": "Search Product -> PLP -> PDP",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'M&M'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to Select M&M'S Milk Chocolate Candy Peg Bag, 2.55 oz.",
+      "5. Navigate to PDP.",
+      "6. Observe coupons section."
+    ],
+    "description": "",
+    "expectedResult": "Eligible coupons and deal indicators should render on the PDP",
+    "actualResult": "Coupons are not displayed on the PDP for eligible products",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:40:44.719Z"
+  },
+  {
+    "id": "rule_1796307861017_t1k3r",
+    "keyword": "android displays rating and review count but ios does not",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Compare rating and review count on Android and iOS.",
+    "screen": "Search Product -> PLP -> PDP",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Compare rating and review count on Android and iOS."
+    ],
+    "description": "",
+    "expectedResult": "Product rating and review count should display consistently on both Android and iOS PDPs",
+    "actualResult": "Android displays rating and review count while iOS does not",
+    "team": "Search, Browse, SEO",
+    "assignee": "Akshita Khetarpa",
+    "updatedAt": "2026-12-03T14:41:20.602Z"
+  },
+  {
+    "id": "rule_1796307862017_f8q2z",
+    "keyword": "kevel video ad placement is empty on pdp",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Kevel video ad placement->Observe ad content.",
+    "screen": "Search Product -> PLP -> PDP -> Kevel video ad placement",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Kevel video ad placement.",
+      "6. Observe ad content."
+    ],
+    "description": "",
+    "expectedResult": "Kevel video ads should render in the configured PDP placement",
+    "actualResult": "Kevel video ad placement is empty on PDP",
+    "team": "DGMN",
+    "assignee": "Abhijit Chanda",
+    "updatedAt": "2026-12-03T14:41:56.008Z"
+  },
+  {
+    "id": "rule_1796307863017_v6x8m",
+    "keyword": "pdp price differs from cart price",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Add To Cart->Cart->Compare PDP price with Cart price.",
+    "screen": "Search Product -> PLP -> PDP -> Cart",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Add To Cart.",
+      "6. Navigate to Cart.",
+      "7. Compare PDP price with Cart price."
+    ],
+    "description": "",
+    "expectedResult": "Item price in Cart should match the price displayed on the PDP",
+    "actualResult": "PDP price differs from Cart price",
+    "team": "Ecomm Pre+Post Purchase",
+    "assignee": "Neha Karani",
+    "updatedAt": "2026-12-03T14:42:31.519Z"
+  },
+  {
+    "id": "rule_1796307864017_j4c7w",
+    "keyword": "out of stock item remains purchasable on pdp and checkout",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Add To Cart->Cart->Checkout->Place Order.",
+    "screen": "PDP -> Cart -> Checkout",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Add To Cart.",
+      "6. Navigate to Cart.",
+      "7. Navigate to Checkout.",
+      "8. Navigate to Place Order and observe out-of-stock handling."
+    ],
+    "description": "",
+    "expectedResult": "Out-of-stock items should be blocked from purchase",
+    "actualResult": "Out of stock item remains purchasable",
+    "team": "Product & Store Data Management",
+    "assignee": "Natalie Kassabian",
+    "updatedAt": "2026-12-03T14:43:08.881Z"
+  },
+  {
+    "id": "rule_1796307865017_n2b9p",
+    "keyword": "searching foods displays tide detergent coupons",
+    "flow": "LOGIN->Deals->Coupon Search->Search 'Foods'->Observe returned coupons.",
+    "screen": "LOGIN -> Deals -> Coupon Search",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Deals.",
+      "3. Navigate to Coupon Search.",
+      "4. Navigate to Search 'Foods'.",
+      "5. Observe returned coupons."
+    ],
+    "description": "",
+    "expectedResult": "Searching 'Foods' in coupon search should return food coupons and exclude Tide detergent coupons",
+    "actualResult": "Searching 'Foods' displays Tide detergent coupons",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:43:44.109Z"
+  },
+  {
+    "id": "rule_1796307866017_r7d3s",
+    "keyword": "coupon search shows error processing popup for every keyword",
+    "flow": "LOGIN->Deals->Coupon Search->Search 'lays'->Observe popup message.",
+    "screen": "LOGIN -> Deals -> Coupon Search",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Deals.",
+      "3. Navigate to Coupon Search.",
+      "4. Navigate to Search 'lays'.",
+      "5. Observe popup message."
+    ],
+    "description": "",
+    "expectedResult": "Coupon search should process keywords and display matching coupons without Error Processing popup",
+    "actualResult": "Coupon search shows Error Processing popup for every keyword",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:44:19.773Z"
+  },
+  {
+    "id": "rule_1796307867017_q9f4t",
+    "keyword": "clipped coupon on deals page missing in wallet",
+    "flow": "LOGIN->Deals->Clip Coupon->Wallet->Clipped Coupons->Observe clipped coupon.",
+    "screen": "LOGIN -> Deals -> Wallet",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Deals.",
+      "3. Navigate to Clip Coupon.",
+      "4. Navigate to Wallet.",
+      "5. Navigate to Clipped Coupons.",
+      "6. Observe clipped coupon."
+    ],
+    "description": "",
+    "expectedResult": "A coupon clipped on Deals should appear in Wallet",
+    "actualResult": "Clipped coupon is shown on Deals page but missing in Wallet",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:44:56.401Z"
+  },
+  {
+    "id": "rule_1796307868017_w5g1h",
+    "keyword": "rewards page stuck in loading state on wallet",
+    "flow": "LOGIN->Wallet->Rewards->Observe rewards page loading state.",
+    "screen": "LOGIN -> Wallet -> Rewards",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Wallet.",
+      "3. Navigate to Rewards.",
+      "4. Observe rewards page loading state."
+    ],
+    "description": "",
+    "expectedResult": "Rewards page should load cleanly and display reward progress and offers",
+    "actualResult": "Rewards page remains stuck in loading state",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:45:32.910Z"
+  },
+  {
+    "id": "rule_1796307869017_x3l8v",
+    "keyword": "reward progress card shows 3.50 while popup shows 30/30",
+    "flow": "LOGIN->Wallet->Rewards->Reward Details Popup->Compare progress values.",
+    "screen": "LOGIN -> Wallet -> Rewards -> Reward Details Popup",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Wallet.",
+      "3. Navigate to Rewards.",
+      "4. Navigate to Reward Details Popup.",
+      "5. Compare progress values."
+    ],
+    "description": "",
+    "expectedResult": "Reward progress should display consistently across the Rewards card and details popup",
+    "actualResult": "Reward card shows 3.50 while popup shows 30/30",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:46:09.224Z"
+  },
+  {
+    "id": "rule_1796307870017_t6b2y",
+    "keyword": "spend $30 earn $5 reward not earned at exact $30.00 spend",
+    "flow": "LOGIN->Wallet->Rewards->Spend $30 Earn $5->Observe earned reward status.",
+    "screen": "LOGIN -> Wallet -> Rewards",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Wallet.",
+      "3. Navigate to Rewards.",
+      "4. Navigate to Spend $30 Earn $5.",
+      "5. Observe earned reward status."
+    ],
+    "description": "",
+    "expectedResult": "Spending exact $30.00 on eligible items should qualify and earn the $5 reward",
+    "actualResult": "Reward is not earned when spending exact $30.00",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:46:45.630Z"
+  },
+  {
+    "id": "rule_1796307871017_h9m4k",
+    "keyword": "spend $30 earn $5 reward earned on $29.99 spend",
+    "flow": "LOGIN->Wallet->Rewards->Spend $30 Earn $5->Observe reward qualification.",
+    "screen": "LOGIN -> Wallet -> Rewards",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Wallet.",
+      "3. Navigate to Rewards.",
+      "4. Navigate to Spend $30 Earn $5.",
+      "5. Observe reward qualification."
+    ],
+    "description": "",
+    "expectedResult": "Spending $29.99 should not meet the $30.00 threshold and should not earn the reward",
+    "actualResult": "Reward is earned or credited on $29.99 spend",
+    "team": "",
+    "assignee": "",
+    "updatedAt": "2026-12-03T14:47:21.887Z"
+  },
+  {
+    "id": "rule_1796307872017_z1p7n",
+    "keyword": "eligible reward item goes oos during fulfillment and reward fails to reconcile",
+    "flow": "LOGIN->Order Details->Order Fulfillment->Wallet->Rewards->Observe reward status.",
+    "screen": "Order Details -> Wallet -> Rewards",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Order Details.",
+      "3. Navigate to Order Fulfillment.",
+      "4. Navigate to Wallet.",
+      "5. Navigate to Rewards.",
+      "6. Observe reward status."
+    ],
+    "description": "",
+    "expectedResult": "Reward qualification and status should reconcile accurately when an eligible item goes OOS during fulfillment",
+    "actualResult": "Reward status fails to reconcile when an eligible item goes OOS during fulfillment",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:47:58.144Z"
+  },
+  {
+    "id": "rule_1796307873017_c4j8r",
+    "keyword": "reward earned but jfy coupon not generated",
+    "flow": "LOGIN->Wallet->Rewards->JFY->Observe generated JFY coupon.",
+    "screen": "LOGIN -> Wallet -> Rewards -> JFY",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Wallet.",
+      "3. Navigate to Rewards.",
+      "4. Navigate to JFY.",
+      "5. Observe generated JFY coupon."
+    ],
+    "description": "",
+    "expectedResult": "Corresponding JFY coupon should be generated after earning a qualifying reward",
+    "actualResult": "Reward was earned but corresponding JFY coupon was not generated",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:48:34.502Z"
+  },
+  {
+    "id": "rule_1796307874017_f2s9t",
+    "keyword": "order cancelled but cashback remained awarded",
+    "flow": "LOGIN->Order Details->Cancel Order->Wallet->Cashback->Observe cashback status.",
+    "screen": "LOGIN -> Order Details -> Wallet -> Cashback",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Order Details.",
+      "3. Navigate to Cancel Order.",
+      "4. Navigate to Wallet.",
+      "5. Navigate to Cashback.",
+      "6. Observe cashback status."
+    ],
+    "description": "",
+    "expectedResult": "Cashback associated with a cancelled order should be revoked or restored accurately",
+    "actualResult": "Order was cancelled but cashback remained awarded",
+    "team": "Ecomm Experience & Loyalty (Agilitee)",
+    "assignee": "Peter Talpey",
+    "updatedAt": "2026-12-03T14:49:10.779Z"
+  },
+  {
+    "id": "rule_1796307875017_b7x3d",
+    "keyword": "onbasketchange event not triggered after adding item to cart",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Add To Cart->Cart->Observe onBasketChange event.",
+    "screen": "Search Product -> PLP -> PDP -> Cart",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Add To Cart.",
+      "6. Navigate to Cart.",
+      "7. Observe onBasketChange event."
+    ],
+    "description": "",
+    "expectedResult": "onBasketChange event should fire when an item is added to the cart",
+    "actualResult": "onBasketChange event is not triggered after adding an item to cart",
+    "team": "Ecomm Pre+Post Purchase",
+    "assignee": "Neha Karani",
+    "updatedAt": "2026-12-03T14:49:47.194Z"
+  },
+  {
+    "id": "rule_1796307876017_m1w5k",
+    "keyword": "order details email not received in inbox after placing order",
+    "flow": "Search Product->Search 'lays'->PLP->PDP->Add To Cart->Cart->Checkout->Place Order->Check inbox.",
+    "screen": "Cart -> Checkout -> Place Order",
+    "steps": [
+      "1. Navigate to Search Product.",
+      "2. Navigate to Search 'lays'.",
+      "3. Navigate to PLP.",
+      "4. Navigate to PDP.",
+      "5. Navigate to Add To Cart.",
+      "6. Navigate to Cart.",
+      "7. Navigate to Checkout.",
+      "8. Navigate to Place Order.",
+      "9. Navigate to Check inbox and observe email delivery."
+    ],
+    "description": "",
+    "expectedResult": "Order details email should be delivered to the user's inbox after placing an order",
+    "actualResult": "Order details email is not received in inbox after placing order",
+    "team": "Ecomm Pre+Post Purchase",
+    "assignee": "Neha Karani",
+    "updatedAt": "2026-12-03T14:50:23.661Z"
+  },
+  {
+    "id": "rule_1796307877017_p4z8y",
+    "keyword": "mydg+ membership remains active after expiration",
+    "flow": "LOGIN->Wallet->myDG+->Membership Status->Observe expiration state.",
+    "screen": "LOGIN -> Wallet -> myDG+",
+    "steps": [
+      "1. Complete LOGIN.",
+      "2. Navigate to Wallet.",
+      "3. Navigate to myDG+.",
+      "4. Navigate to Membership Status.",
+      "5. Observe expiration state."
+    ],
+    "description": "",
+    "expectedResult": "Expired myDG+ membership should display as inactive or expired",
+    "actualResult": "myDG+ membership remains active after expiration",
+    "team": "Subscriptions (Agilitee)",
+    "assignee": "David Murzyn",
+    "updatedAt": "2026-12-03T14:51:00.004Z"
+  }
+]
