@@ -5,1209 +5,585 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>DG QA Bug Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-amber-400 selection:text-slate-950">
-  <!-- Sign-In Modal / Gate View -->
-  <section id="signInView" class="min-h-screen flex items-center justify-center p-4 sm:p-6">
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-8 shadow-2xl space-y-6">
-      <div class="space-y-2">
-        <span class="inline-flex items-center rounded-full bg-amber-400/15 border border-amber-400/30 px-3 py-1 text-xs font-semibold text-amber-300">
-          Dollar General QA Workspace
-        </span>
-        <h1 class="text-2xl font-bold tracking-tight text-white">DG QA Bug Studio</h1>
-        <p class="text-sm text-slate-400">
-          Sign in to generate structured QA bug reports, train custom flows, and submit bugs to Jira.
-        </p>
+<body class="bg-slate-950 text-slate-100 min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 space-y-6">
+    <!-- Top Header Bar -->
+    <header class="flex flex-wrap items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 shadow-lg">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center text-sm shadow">
+          DG
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-semibold text-white">DG QA Bug Studio</h1>
+          <p id="userSessionLabel" class="text-xs text-slate-400">Signed in as njeyaram@dollargeneral.com</p>
+        </div>
       </div>
-
-      <form id="signInForm" class="space-y-4">
-        <div>
-          <label for="loginEmailInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-            Work Email / Jira Username
-          </label>
-          <input
-            id="loginEmailInput"
-            type="email"
-            required
-            placeholder="qa.engineer@dollargeneral.com"
-            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-          />
-        </div>
-
-        <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="loginApiKeyInput" class="block text-xs font-medium text-slate-300">
-              API Key / Jira Token
-            </label>
-            <a
-              id="getApiKeyLink"
-              href="https://id.atlassian.com/manage-profile/security/api-tokens"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="text-xs font-medium text-amber-400 hover:text-amber-300 underline underline-offset-2"
-            >
-              Get your API key
-            </a>
-          </div>
-          <input
-            id="loginApiKeyInput"
-            type="password"
-            placeholder="Enter Atlassian API token or local access key"
-            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-          />
-        </div>
-
-        <div>
-          <label for="loginJiraUrlInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-            Jira Base URL
-          </label>
-          <input
-            id="loginJiraUrlInput"
-            type="url"
-            placeholder="https://dollargeneral.atlassian.net"
-            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-          />
-        </div>
-
-        <button
-          type="submit"
-          class="w-full rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold py-2.5 px-4 text-sm transition cursor-pointer"
-        >
-          Sign In to Bug Studio
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button id="downloadHtmlBtn" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">
+          Download index.html
         </button>
-      </form>
-
-      <div class="pt-2 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-        <span>Local &amp; team workflow ready</span>
-        <button
-          id="continueGuestBtn"
-          type="button"
-          class="text-slate-300 hover:text-white underline underline-offset-2 cursor-pointer"
-        >
-          Continue without token
+        <button id="signOutBtn" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          Sign Out
         </button>
-      </div>
-    </div>
-  </section>
-
-  <!-- Main QA Bug Studio Application -->
-  <div id="studioApp" class="hidden min-h-screen flex flex-col">
-    <!-- Top Header -->
-    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="h-9 w-9 rounded-xl bg-amber-400 text-slate-950 font-bold flex items-center justify-center text-sm">
-            DG
-          </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-bold text-white leading-tight">DG QA Bug Studio</h1>
-            <p id="signedInUserLabel" class="text-xs text-slate-400">Signed in</p>
-          </div>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <button
-            id="downloadHtmlBtn"
-            type="button"
-            class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-3 py-2 transition cursor-pointer"
-          >
-            Download index.html
-          </button>
-          <button
-            id="signOutBtn"
-            type="button"
-            class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium px-3 py-2 transition cursor-pointer"
-          >
-            Sign Out
-          </button>
-        </div>
       </div>
     </header>
 
-    <!-- Main Workspace -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <!-- Status Banner -->
-      <div
-        id="statusBanner"
-        class="hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium"
-      ></div>
+    <!-- Status / Error Message Banner -->
+    <div id="statusBanner" role="alert"
+      class="hidden rounded-xl border px-4 py-3 text-sm font-medium transition">
+    </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- Left Column: Defect Inputs & Configuration -->
-        <section class="lg:col-span-6 rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-white">1. Bug Input &amp; Test Context</h2>
-            <span class="text-xs text-slate-400">Supports -&gt; flow notation</span>
-          </div>
-
-          <!-- Defect / Observation / Arrow Flow -->
-          <div>
-            <label for="observationInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Bug Summary / Observation / Flow
-            </label>
-            <textarea
-              id="observationInput"
-              rows="3"
-              placeholder="e.g., Buy It Again carousel renders empty on Home Page OR LOGIN->Deals->Rewards->clip the reward->Wallet->observe"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            ></textarea>
-          </div>
-
-          <!-- Environment (6 Options) & Store Context -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="environmentSelect" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Environment
-              </label>
-              <select
-                id="environmentSelect"
-                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-              >
-                <option value="Stage" selected>Stage</option>
-                <option value="Stage2">Stage2</option>
-                <option value="QA">QA</option>
-                <option value="Prod">Prod</option>
-                <option value="Beta-Prod">Beta-Prod</option>
-                <option value="UAT">UAT</option>
-              </select>
-            </div>
-
-            <div>
-              <label for="storeContextSelect" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Store Context
-              </label>
-              <select
-                id="storeContextSelect"
-                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400"
-              >
-                <option value="">Auto / Specify Store ID &amp; AI vs. Omni</option>
-                <option value="AI Store">AI Store (9800, 11817, 9822, 21456)</option>
-                <option value="Omni Store">Omni Store (6993, 3178, 10300)</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Platforms (Including API) -->
-          <div>
-            <span class="block text-xs font-medium text-slate-300 mb-2">Platforms</span>
-            <div class="flex flex-wrap gap-2.5">
-              <label class="inline-flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs sm:text-sm cursor-pointer">
-                <input type="checkbox" name="platform" value="Web" checked class="accent-amber-400 rounded" />
-                <span>Web</span>
-              </label>
-              <label class="inline-flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs sm:text-sm cursor-pointer">
-                <input type="checkbox" name="platform" value="iOS" checked class="accent-amber-400 rounded" />
-                <span>iOS</span>
-              </label>
-              <label class="inline-flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs sm:text-sm cursor-pointer">
-                <input type="checkbox" name="platform" value="Android" checked class="accent-amber-400 rounded" />
-                <span>Android</span>
-              </label>
-              <label class="inline-flex items-center gap-2 rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs sm:text-sm cursor-pointer">
-                <input type="checkbox" name="platform" value="API" class="accent-amber-400 rounded" />
-                <span>API</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Optional Team & Assignee -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="assignedTeamInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Team (Optional / Auto-Mapped)
-              </label>
-              <input
-                id="assignedTeamInput"
-                type="text"
-                placeholder="Leave blank unless provided or mapped"
-                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-              />
-            </div>
-
-            <div>
-              <label for="assignedAssigneeInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-                Assignee (Optional / Auto-Mapped)
-              </label>
-              <input
-                id="assignedAssigneeInput"
-                type="text"
-                placeholder="Leave blank unless provided or mapped"
-                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-              />
-            </div>
-          </div>
-
-          <!-- Jira Settings -->
-          <div class="pt-3 border-t border-slate-800 space-y-3">
-            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Jira Submission Settings
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label for="jiraProjectKeyInput" class="block text-xs font-medium text-slate-300 mb-1">
-                  Project Key
-                </label>
-                <input
-                  id="jiraProjectKeyInput"
-                  type="text"
-                  value="DGQA"
-                  class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <div>
-                <label for="jiraPrioritySelect" class="block text-xs font-medium text-slate-300 mb-1">
-                  Priority
-                </label>
-                <select
-                  id="jiraPrioritySelect"
-                  class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-400"
-                >
-                  <option value="P1 (High)">P1 (High)</option>
-                  <option value="P2 (Medium)" selected>P2 (Medium)</option>
-                  <option value="P3 (Low)">P3 (Low)</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="jiraBaseUrlInput" class="block text-xs font-medium text-slate-300 mb-1">
-                  Jira Base URL
-                </label>
-                <input
-                  id="jiraBaseUrlInput"
-                  type="url"
-                  placeholder="https://dollargeneral.atlassian.net"
-                  class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-                />
-              </div>
-            </div>
-          </div>
-
-          <!-- Primary Action Buttons -->
-          <div class="flex flex-wrap items-center gap-3 pt-2">
-            <button
-              id="tentativeBtn"
-              type="button"
-              class="flex-1 min-w-[140px] rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-semibold py-2.5 px-4 text-sm transition cursor-pointer"
-            >
-              Tentative
-            </button>
-            <button
-              id="createJiraBtn"
-              type="button"
-              class="flex-1 min-w-[140px] rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-semibold py-2.5 px-4 text-sm transition cursor-pointer"
-            >
-              Create
-            </button>
-            <button
-              id="copyReportBtn"
-              type="button"
-              class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-medium py-2.5 px-4 text-sm transition cursor-pointer"
-            >
-              Copy
-            </button>
-          </div>
-        </section>
-
-        <!-- Right Column: Generated Bug Report Output -->
-        <section class="lg:col-span-6 rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 flex flex-col space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-semibold text-white">2. Formatted Bug Report</h2>
-            <span id="jiraResultBadge" class="text-xs text-slate-400">Ready</span>
-          </div>
-
-          <textarea
-            id="bugReportOutput"
-            rows="24"
-            placeholder="Click Tentative to generate a structured Dollar General QA bug report..."
-            class="flex-1 w-full rounded-xl bg-slate-950 border border-slate-700 p-4 text-xs sm:text-sm font-mono text-slate-100 placeholder-slate-500 leading-relaxed focus:outline-none focus:border-amber-400"
-          ></textarea>
-        </section>
-      </div>
-
-      <!-- Train & Teach Custom Rules (Saved in Backend Memory, Hidden Rule List in UI) -->
-      <section class="rounded-2xl bg-slate-900 border border-slate-800 p-5 sm:p-6 space-y-4">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-semibold text-white">3. Train &amp; Teach Custom Rules</h2>
-            <p class="text-xs text-slate-400">
-              Teach custom flows, descriptions, expected/actual results, or team/assignee overrides and apply them immediately.
-            </p>
-          </div>
-          <button
-            id="clearLearnedRulesBtn"
-            type="button"
-            class="rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-medium px-3 py-1.5 transition cursor-pointer"
-          >
-            Clear Backend Memory
-          </button>
+    <!-- Main Two-Column Bug Studio Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <!-- Column 1: Bug Input & Test Context -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-5 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold text-white">1. Bug Input &amp; Test Context</h2>
+          <span class="text-xs text-slate-400">Supports &rarr; flow notation</span>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          <div>
-            <label for="trainKeywordInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Trigger Phrase / Keyword
-            </label>
-            <input
-              id="trainKeywordInput"
-              type="text"
-              placeholder="e.g., rewards after clipping"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
-          </div>
+        <!-- Bug Summary / Observation / Flow -->
+        <div>
+          <label for="observationInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+            Bug Summary / Observation / Flow
+          </label>
+          <textarea id="observationInput" rows="3" placeholder="Example: coupons not loading in wallet or LOGIN->Deals->Rewards->clip the reward->Wallet->observe"
+            class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400"></textarea>
+        </div>
 
+        <!-- Environment & Store Context -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label for="trainScreenInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Flow or Screen (Supports -&gt;)
+            <label for="environmentSelect" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Environment
             </label>
-            <input
-              id="trainScreenInput"
-              type="text"
-              placeholder="e.g., LOGIN->Deals->Rewards->clip the reward->Wallet->observe"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
+            <select id="environmentSelect"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-amber-400">
+              <option value="Stage" selected>Stage</option>
+              <option value="Stage2">Stage2</option>
+              <option value="QA">QA</option>
+              <option value="Prod">Prod</option>
+              <option value="Beta-Prod">Beta-Prod</option>
+            </select>
           </div>
-
           <div>
-            <label for="trainDescriptionInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Description Override
+            <label for="storeContextSelect" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Store Context
             </label>
-            <input
-              id="trainDescriptionInput"
-              type="text"
-              placeholder="Updated detailed description for this flow/issue"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
-          </div>
-
-          <div>
-            <label for="trainExpectedInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Expected Result
-            </label>
-            <input
-              id="trainExpectedInput"
-              type="text"
-              placeholder="Expected behavior for this flow/issue"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
-          </div>
-
-          <div>
-            <label for="trainActualInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Actual Result
-            </label>
-            <input
-              id="trainActualInput"
-              type="text"
-              placeholder="Observed broken behavior for this flow/issue"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
-          </div>
-
-          <div>
-            <label for="trainTeamInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Team (Optional)
-            </label>
-            <input
-              id="trainTeamInput"
-              type="text"
-              placeholder="e.g., Ecomm Experience & Loyalty (Agilitee)"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
-          </div>
-
-          <div>
-            <label for="trainAssigneeInput" class="block text-xs font-medium text-slate-300 mb-1.5">
-              Assignee (Optional)
-            </label>
-            <input
-              id="trainAssigneeInput"
-              type="text"
-              placeholder="e.g., Peter Talpey"
-              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
-            />
+            <select id="storeContextSelect"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-amber-400">
+              <option value="Auto / Specify Store ID &amp; AI vs. Omni" selected>Auto / Specify Store ID &amp; AI vs. Omni</option>
+              <option value="AI Store">AI Store (9800, 11817, 9822, 21456)</option>
+              <option value="Omni Store">Omni Store (6993, 3178, 10300)</option>
+            </select>
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <button
-            id="saveLearnedRuleBtn"
-            type="button"
-            class="rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 font-semibold px-4 py-2 text-xs sm:text-sm transition cursor-pointer"
-          >
-            Save to Backend Memory &amp; Apply
+        <!-- Platforms -->
+        <div>
+          <span class="block text-xs font-medium text-slate-300 mb-2">Platforms</span>
+          <div class="flex flex-wrap gap-2.5">
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+              <input type="checkbox" name="platform" value="Web" checked class="accent-amber-400 rounded" />
+              <span>Web</span>
+            </label>
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+              <input type="checkbox" name="platform" value="iOS" checked class="accent-amber-400 rounded" />
+              <span>iOS</span>
+            </label>
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+              <input type="checkbox" name="platform" value="Android" checked class="accent-amber-400 rounded" />
+              <span>Android</span>
+            </label>
+            <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-slate-200 cursor-pointer">
+              <input type="checkbox" name="platform" value="API" class="accent-amber-400 rounded" />
+              <span>API</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Team & Assignee -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="assignedTeamInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Team (Optional / Auto-Mapped)
+            </label>
+            <input id="assignedTeamInput" type="text" placeholder="e.g. Ecomm Experience &amp; Loyalty (Agilitee)"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          </div>
+          <div>
+            <label for="assignedAssigneeInput" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Assignee (Optional / Auto-Mapped)
+            </label>
+            <input id="assignedAssigneeInput" type="text" placeholder="e.g. Peter Talpey"
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          </div>
+        </div>
+
+        <!-- Optional Note & Evidence / Screenshots -->
+        <div class="space-y-3 pt-1 border-t border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="includeNotesCheckbox" type="checkbox" class="accent-amber-400 rounded" />
+              <span>Include Notes section (Optional)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <span>Attach Files (Evidence):</span>
+              <input id="bugEvidenceFilesInput" type="file" multiple
+                class="text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-800 file:text-slate-100 hover:file:bg-slate-700 cursor-pointer" />
+            </label>
+          </div>
+
+          <div>
+            <label for="optionalNoteInput" class="block text-xs font-medium text-slate-300 mb-1">
+              Note (Optional)
+            </label>
+            <input id="optionalNoteInput" type="text" placeholder="Optional note to include in the bug..."
+              class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+          </div>
+
+          <div class="pt-1">
+            <label for="bugScreenshotsInput" class="inline-flex flex-wrap items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <span>Screenshots (Auto-attached to Jira bug):</span>
+              <input id="bugScreenshotsInput" type="file" accept="image/*" multiple
+                class="text-xs text-slate-300 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-medium file:bg-slate-800 file:text-slate-100 hover:file:bg-slate-700 cursor-pointer" />
+            </label>
+          </div>
+
+          <p id="bugEvidenceFilesList" class="text-xs text-slate-400 hidden"></p>
+          <p id="bugScreenshotsList" class="text-xs text-slate-400 hidden"></p>
+        </div>
+
+        <!-- Jira Submission Settings -->
+        <div class="space-y-3 pt-2 border-t border-slate-800">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Jira Submission Settings</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label for="jiraProjectKeyInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Project Key
+              </label>
+              <input id="jiraProjectKeyInput" type="text" value="DSE"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="jiraPrioritySelect" class="block text-xs font-medium text-slate-300 mb-1">
+                Priority
+              </label>
+              <select id="jiraPrioritySelect"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400">
+                <option value="P1 (High)">P1 (High)</option>
+                <option value="P2 (Medium)" selected>P2 (Medium)</option>
+                <option value="P3 (Low)">P3 (Low)</option>
+              </select>
+            </div>
+            <div>
+              <label for="jiraBaseUrlInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Jira Base URL
+              </label>
+              <input id="jiraBaseUrlInput" type="text" value="https://dollargeneral.atlassian.net"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="jiraUsernameInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Jira Email / Username
+              </label>
+              <input id="jiraUsernameInput" type="text" placeholder="name@dollargeneral.com"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="jiraApiTokenInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Jira API Token
+              </label>
+              <input id="jiraApiTokenInput" type="password" placeholder="Paste Jira API token"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action Buttons -->
+        <div class="flex flex-wrap items-center gap-3 pt-2">
+          <button id="tentativeBtn" type="button"
+            class="flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow transition cursor-pointer">
+            Tentative
           </button>
-          <span class="text-xs text-slate-400">Stored in backend memory (hidden in UI)</span>
+          <button id="createBugBtn" type="button"
+            class="flex-1 min-w-[120px] px-4 py-2.5 rounded-xl text-sm font-semibold bg-emerald-400 hover:bg-emerald-300 text-slate-950 shadow transition cursor-pointer">
+            Create
+          </button>
+          <button id="copyReportBtn" type="button"
+            class="px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition cursor-pointer">
+            Copy
+          </button>
         </div>
       </section>
-    </main>
-  </div>
 
-  <!-- Popup Toast Banner -->
-  <div
-    id="savePopupToast"
-    role="status"
-    aria-live="polite"
-    class="hidden fixed bottom-5 right-5 z-50 rounded-xl bg-emerald-500 text-slate-950 font-semibold text-sm px-4 py-3 shadow-2xl border border-emerald-300"
-  >
-    Saved successfully
+      <!-- Column 2: Formatted Bug Report Output -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base font-semibold text-white">2. Formatted Bug Report</h2>
+          <span id="reportSourceBadge" class="text-xs px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 border border-slate-700">
+            Ready
+          </span>
+        </div>
+
+        <textarea id="reportOutput" rows="24"
+          placeholder="Click Tentative to generate a structured bug report using learned_rules_memory.json..."
+          class="w-full rounded-xl bg-slate-950 border border-slate-800 p-4 text-xs sm:text-sm font-mono leading-relaxed text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400"></textarea>
+
+        <div id="jiraResultBox" class="hidden rounded-xl bg-slate-950 border border-slate-800 p-3.5 text-xs text-slate-200 space-y-1"></div>
+      </section>
+    </main>
+
+    <!-- Section 3: Train & Teach Custom Rules -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-white">3. Train &amp; Teach Custom Rules</h2>
+          <p class="text-xs text-slate-400">Save custom flow/keyword rules to local storage and backend memory.</p>
+        </div>
+        <button id="clearMemoryBtn" type="button"
+          class="px-3.5 py-2 rounded-xl text-xs font-medium bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-800/70 transition cursor-pointer">
+          Clear Backend Memory
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input id="ruleKeywordInput" type="text" placeholder="Keyword or issue summary..."
+          class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        <input id="ruleFlowInput" type="text" placeholder="Flow (e.g. LOGIN->Deals->Wallet->observe)"
+          class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        <input id="ruleScreenInput" type="text" placeholder="Screen (e.g. DG Wallet > Coupons)"
+          class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <input id="ruleExpectedInput" type="text" placeholder="Expected Result..."
+          class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+        <input id="ruleActualInput" type="text" placeholder="Actual Result..."
+          class="rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+      </div>
+
+      <div class="flex items-center justify-end">
+        <button id="saveRuleBtn" type="button"
+          class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-400 hover:bg-amber-300 text-slate-950 transition cursor-pointer">
+          Save Learned Rule
+        </button>
+      </div>
+    </section>
   </div>
 
   <script>
-    const STORAGE_KEYS = {
-      session: 'dg_qa_studio_session_v1',
-      learnedRules: 'dg_qa_studio_learned_rules_v1'
-    };
+    (function () {
+      const STORAGE_KEY = 'dg_qa_bug_studio_rules_v1';
+      const $ = (id) => document.getElementById(id);
 
-    const BUILTIN_ROUTING_RULES = [
-      {
-        keywords: ['password', 'my info', 'change password'],
-        team: 'Customer Data Management',
-        assignee: 'Garrett'
-      },
-      {
-        keywords: ['deals', 'coupon', 'coupons', 'unclipped', 'cashback', 'reward', 'rewards', 'jfy', 'wallet'],
-        team: 'Ecomm Experience & Loyalty (Agilitee)',
-        assignee: 'Peter Talpey'
-      },
-      {
-        keywords: ['buy it again', 'order', 'orders', 'checkout', 'cart'],
-        team: 'Ecomm Pre+Post Purchase',
-        assignee: 'Neha Karani'
-      }
-    ];
-
-    const appState = {
-      session: {
-        email: '',
-        apiKey: '',
-        jiraBaseUrl: ''
-      },
-      learnedRules: [],
-      manualTeamOverride: false,
-      manualAssigneeOverride: false
-    };
-
-    let popupTimer = null;
-
-    function $(id) {
-      return document.getElementById(id);
-    }
-
-    function showPopup(message = 'Saved successfully') {
-      const toast = $('savePopupToast');
-      if (!toast) return;
-      toast.textContent = message;
-      toast.classList.remove('hidden');
-      if (popupTimer) {
-        clearTimeout(popupTimer);
-      }
-      popupTimer = setTimeout(() => {
-        toast.classList.add('hidden');
-      }, 2400);
-    }
-
-    function setStatus(message, type = 'neutral') {
-      const banner = $('statusBanner');
-      if (!banner) return;
-      if (!message) {
-        banner.textContent = '';
-        banner.className = 'hidden rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium';
-        return;
-      }
-
-      const styles = {
-        success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
-        warning: 'bg-amber-950/90 border-amber-500/50 text-amber-200',
-        error: 'bg-rose-950/90 border-rose-500/50 text-rose-200',
-        neutral: 'bg-slate-900 border-slate-700 text-slate-200'
-      };
-      banner.textContent = message;
-      banner.className = `rounded-xl border px-4 py-3 text-xs sm:text-sm font-medium ${styles[type] || styles.neutral}`;
-    }
-
-    function hasArrowFlow(text) {
-      return /\s*(?:->|→|=>)\s*/.test(String(text || ''));
-    }
-
-    function formatArrowSegmentToStep(segment, index) {
-      const clean = String(segment || '').replace(/\s+/g, ' ').trim();
-      const lower = clean.toLowerCase();
-      if (!clean) return null;
-
-      if (lower === 'login' || lower === 'sign in') {
-        return `${index}. Sign in with a registered user account.`;
-      }
-      if (lower === 'deals' || lower === 'deals page') {
-        return `${index}. Navigate to the Deals page.`;
-      }
-      if (lower === 'rewards' || lower === 'rewards section') {
-        return `${index}. Open the Rewards section on the Deals page.`;
-      }
-      if (lower === 'clip the reward' || lower === 'clip reward') {
-        return `${index}. Clip the eligible reward offer.`;
-      }
-      if (lower === 'wallet' || lower === 'dg wallet') {
-        return `${index}. Navigate to Wallet.`;
-      }
-      if (lower === 'observe' || lower === 'verify') {
-        return `${index}. Observe the displayed rewards state, status, and balance in Wallet.`;
-      }
-      if (/^clip\b/i.test(clean)) {
-        return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)} and verify the clipped state.`;
-      }
-      if (/^observe\b/i.test(clean)) {
-        return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)} the screen UI state and displayed data.`;
-      }
-      return `${index}. Navigate to ${clean} and inspect the displayed UI state.`;
-    }
-
-    function parseArrowFlowToSteps(flowText) {
-      const parts = String(flowText || '')
-        .split(/\s*(?:->|→|=>)\s*/)
-        .map((p) => p.trim())
-        .filter(Boolean);
-      const formatted = [];
-      parts.forEach((part) => {
-        const step = formatArrowSegmentToStep(part, formatted.length + 1);
-        if (step) formatted.push(step);
-      });
-      return formatted;
-    }
-
-    function cleanQaPhrase(raw) {
-      return String(raw || '')
-        .replace(/^(bug|issue|defect)\s*:\s*/i, '')
-        .replace(/\bcorousel\b/gi, 'carousel')
-        .replace(/\bcash\s*back\b/gi, 'cashback')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-
-    function loadSession() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.session);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          appState.session = {
-            email: parsed.email || '',
-            apiKey: parsed.apiKey || '',
-            jiraBaseUrl: parsed.jiraBaseUrl || ''
-          };
-        }
-      } catch (_err) {
-        // Ignore storage errors
-      }
-    }
-
-    function saveSession() {
-      try {
-        localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(appState.session));
-      } catch (_err) {
-        // Ignore storage errors
-      }
-    }
-
-    function loadLearnedRules() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEYS.learnedRules);
-        const parsed = raw ? JSON.parse(raw) : [];
-        appState.learnedRules = Array.isArray(parsed) ? parsed : [];
-      } catch (_err) {
-        appState.learnedRules = [];
-      }
-      fetch('/api/memory/rules')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data && typeof data.count === 'number') {
-            appState.backendMemoryCount = data.count;
-          }
-        })
-        .catch(() => {});
-    }
-
-    function saveLearnedRulesToStorage(syncBackend = false) {
-      try {
-        localStorage.setItem(STORAGE_KEYS.learnedRules, JSON.stringify(appState.learnedRules));
-      } catch (_err) {
-        // Ignore storage quota errors in restricted contexts
-      }
-      if (syncBackend) {
-        fetch('/api/memory/rules', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ rules: appState.learnedRules })
-        }).catch(() => {});
-      }
-    }
-
-    function rememberArrowFlowIfPresent(rawInput) {
-      if (!hasArrowFlow(rawInput)) return;
-      const parts = String(rawInput)
-        .split(/\s*(?:->|→|=>)\s*/)
-        .map((p) => p.trim())
-        .filter(Boolean);
-      if (parts.length < 2) return;
-
-      const normalizedFlow = parts.join('->');
-      const steps = parseArrowFlowToSteps(normalizedFlow);
-      const keyword = parts.slice(0, 3).join(' ').toLowerCase();
-
-      const existingIdx = appState.learnedRules.findIndex(
-        (r) => String(r.flow || '').toLowerCase() === normalizedFlow.toLowerCase()
-      );
-      const existing = existingIdx >= 0 ? appState.learnedRules[existingIdx] : {};
-      const entry = {
-        id: existing.id || `flow_${Date.now()}`,
-        keyword: existing.keyword || keyword,
-        flow: normalizedFlow,
-        screen: normalizedFlow,
-        steps,
-        description: existing.description || '',
-        expectedResult: existing.expectedResult || '',
-        actualResult: existing.actualResult || '',
-        team: existing.team || '',
-        assignee: existing.assignee || ''
+      const appState = {
+        learnedRules: loadLocalRules(),
+        lastMatchedRuleId: null
       };
 
-      if (existingIdx >= 0) {
-        appState.learnedRules[existingIdx] = entry;
-      } else {
-        appState.learnedRules.unshift(entry);
-      }
-      saveLearnedRulesToStorage(true);
-    }
-
-    function findMatchingRule(lowerObs) {
-      const input = String(lowerObs || '').toLowerCase().trim();
-      if (!input || !Array.isArray(appState.learnedRules) || appState.learnedRules.length === 0) {
-        return null;
+      function loadLocalRules() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch (_err) {
+          return [];
+        }
       }
 
-      const inputTokens = input
-        .replace(/\[[^\]]*\]/g, ' ')
-        .split(/[^a-z0-9>]+/)
-        .map((t) => t.trim())
-        .filter((t) => t.length > 2 && !['the', 'and', 'for', 'with', 'from', 'into', 'not', 'are', 'is'].includes(t));
+      function saveLocalRules(rules) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.isArray(rules) ? rules : []));
+        } catch (_err) {
+          // Ignore storage quota errors in restricted browsers
+        }
+      }
 
-      let bestRule = null;
-      let bestScore = 0;
+      function setStatus(message, tone = 'neutral') {
+        const banner = $('statusBanner');
+        if (!banner) return;
+        if (!message) {
+          banner.className = 'hidden rounded-xl border px-4 py-3 text-sm font-medium transition';
+          banner.textContent = '';
+          return;
+        }
+        const toneClasses =
+          tone === 'error'
+            ? 'bg-rose-950/90 border-rose-700 text-rose-100'
+            : tone === 'success'
+              ? 'bg-emerald-950/90 border-emerald-700 text-emerald-100'
+              : 'bg-slate-900 border-slate-700 text-slate-200';
+        banner.className = `rounded-xl border px-4 py-3 text-sm font-medium transition ${toneClasses}`;
+        banner.textContent = message;
+      }
 
-      for (const rule of appState.learnedRules) {
-        if (!rule) continue;
-        let score = 0;
+      function getSelectedPlatforms() {
+        const checked = Array.from(document.querySelectorAll('input[name="platform"]:checked')).map(
+          (el) => el.value
+        );
+        return checked.length > 0 ? checked : ['Web', 'iOS', 'Android'];
+      }
 
-        const kw = String(rule.keyword || '').replace(/\[[^\]]*\]/g, '').toLowerCase().trim();
-        const screen = String(rule.screen || '').toLowerCase().trim();
-        const flow = String(rule.flow || '').toLowerCase().trim();
+      function renderFileList(inputEl, targetEl, prefixLabel) {
+        if (!inputEl || !targetEl) return;
+        const names = Array.from(inputEl.files || []).map((f) => f.name);
+        if (names.length === 0) {
+          targetEl.classList.add('hidden');
+          targetEl.textContent = '';
+          return;
+        }
+        targetEl.classList.remove('hidden');
+        targetEl.textContent = `${prefixLabel}: ${names.join(', ')}`;
+      }
 
-        if (kw && input.includes(kw)) score += 12;
-        if (screen && !hasArrowFlow(screen) && input.includes(screen)) score += 8;
+      function extractSummaryFromReport(reportText, observation) {
+        const firstLine = String(reportText || '')
+          .split('\n')
+          .map((line) => line.trim())
+          .find((line) => line.startsWith('### Bug:'));
+        if (firstLine) {
+          const afterDash = firstLine.split('-').slice(1).join('-').trim();
+          if (afterDash) return afterDash.slice(0, 250);
+        }
+        return String(observation || 'DG Web & App Bug').trim().slice(0, 250);
+      }
 
-        if (flow && hasArrowFlow(input)) {
-          const inputHead = input.split(/\s*(?:->|→|=>)\s*/)[0].trim();
-          const ruleHead = flow.split(/\s*(?:->|→|=>)\s*/)[0].trim();
-          if (inputHead && ruleHead && inputHead === ruleHead) {
-            score += 10;
+      async function handleGenerateTentative() {
+        const observation = ($('observationInput')?.value || '').trim();
+        if (!observation) {
+          setStatus('Please enter a bug summary, observation, or flow first.', 'error');
+          return;
+        }
+
+        const environment = ($('environmentSelect')?.value || 'Stage').trim();
+        const storeType = ($('storeContextSelect')?.value || '').trim();
+        const platforms = getSelectedPlatforms();
+        const team = ($('assignedTeamInput')?.value || '').trim();
+        const assignee = ($('assignedAssigneeInput')?.value || '').trim();
+        const includeNotes = Boolean($('includeNotesCheckbox')?.checked);
+        const optionalNote = ($('optionalNoteInput')?.value || '').trim();
+        const evidenceFiles = Array.from($('bugEvidenceFilesInput')?.files || []).map((f) => f.name);
+        const screenshotFiles = Array.from($('bugScreenshotsInput')?.files || []);
+        const screenshotNames = screenshotFiles.map((f) => f.name);
+        const combinedEvidenceFiles = Array.from(new Set([...evidenceFiles, ...screenshotNames]));
+
+        setStatus('Generating tentative bug report...', 'neutral');
+        const btn = $('tentativeBtn');
+        if (btn) btn.disabled = true;
+
+        try {
+          const resp = await fetch('/api/copilot/generate-bug', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              observation,
+              environment,
+              platforms,
+              storeType,
+              team,
+              assignee,
+              learnedRules: appState.learnedRules,
+              includeNotes,
+              optionalNote,
+              evidenceFiles: combinedEvidenceFiles,
+              screenshotFiles: screenshotNames
+            })
+          });
+
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok || !data.report) {
+            throw new Error(data.error || 'Unable to generate bug report.');
           }
-        }
 
-        const corpusText = [
-          kw,
-          flow.replace(/->/g, ' '),
-          screen,
-          String(rule.description || ''),
-          String(rule.expectedResult || ''),
-          String(rule.actualResult || '')
-        ]
-          .join(' ')
-          .toLowerCase();
-
-        for (const token of inputTokens) {
-          if (corpusText.includes(token)) {
-            const isDomainTerm = [
-              'wallet', 'reward', 'rewards', 'cashback', 'coupon', 'coupons',
-              'deals', 'carousel', 'banner', 'badge', 'search', 'plp', 'pdp',
-              'order', 'password', 'login', 'clip', 'clipped', 'observe'
-            ].includes(token);
-            score += isDomainTerm ? 3 : 1;
+          if ($('reportOutput')) {
+            $('reportOutput').value = data.report;
           }
-        }
+          appState.lastMatchedRuleId = data.matchedRuleId || null;
 
-        if (Array.isArray(rule.steps) && rule.steps.length > 0) score += 2;
-        if (rule.description || rule.expectedResult || rule.actualResult) score += 2;
-
-        if (score > bestScore) {
-          bestScore = score;
-          bestRule = rule;
-        }
-      }
-
-      return bestScore >= 4 ? bestRule : null;
-    }
-
-    function resolveRouting(lowerObs, matchedRule) {
-      let team = ($('assignedTeamInput')?.value || '').trim();
-      let assignee = ($('assignedAssigneeInput')?.value || '').trim();
-
-      if (matchedRule) {
-        if (matchedRule.team && (!team || !appState.manualTeamOverride)) {
-          team = matchedRule.team;
-        }
-        if (matchedRule.assignee && (!assignee || !appState.manualAssigneeOverride)) {
-          assignee = matchedRule.assignee;
-        }
-      }
-
-      if (!team || !assignee) {
-        for (const builtin of BUILTIN_ROUTING_RULES) {
-          if (builtin.keywords.some((kw) => lowerObs.includes(kw))) {
-            if (!team && !appState.manualTeamOverride) team = builtin.team;
-            if (!assignee && !appState.manualAssigneeOverride) assignee = builtin.assignee;
-            break;
+          if ($('reportSourceBadge')) {
+            $('reportSourceBadge').textContent =
+              data.source === 'memory-rule'
+                ? 'Matched Memory Rule'
+                : data.source === 'openai'
+                  ? 'AI Formatted'
+                  : 'Structured Draft';
           }
+
+          setStatus('Tentative bug report generated.', 'success');
+        } catch (err) {
+          setStatus(err?.message || 'Failed to generate bug report.', 'error');
+        } finally {
+          if (btn) btn.disabled = false;
         }
       }
 
-      if (!appState.manualTeamOverride && $('assignedTeamInput')) {
-        $('assignedTeamInput').value = team;
-      }
-      if (!appState.manualAssigneeOverride && $('assignedAssigneeInput')) {
-        $('assignedAssigneeInput').value = assignee;
-      }
+      async function handleCreateJiraBug() {
+        const observation = ($('observationInput')?.value || '').trim();
+        const reportText = ($('reportOutput')?.value || '').trim();
+        if (!observation && !reportText) {
+          setStatus('Generate or enter a bug report before clicking Create.', 'error');
+          return;
+        }
 
-      return { team, assignee };
-    }
+        const team = ($('assignedTeamInput')?.value || '').trim();
+        const assignee = ($('assignedAssigneeInput')?.value || '').trim();
+        const priority = ($('jiraPrioritySelect')?.value || 'P2 (Medium)').trim();
+        const environment = ($('environmentSelect')?.value || 'Stage').trim();
+        const platforms = getSelectedPlatforms();
+        const jiraBaseUrl = ($('jiraBaseUrlInput')?.value || '').trim();
+        const jiraProjectKey = ($('jiraProjectKeyInput')?.value || 'DSE').trim();
+        const jiraUsername = ($('jiraUsernameInput')?.value || '').trim();
+        const jiraApiToken = ($('jiraApiTokenInput')?.value || '').trim();
+        const summaryText = extractSummaryFromReport(reportText, observation);
 
-    function getSelectedPlatforms() {
-      const checked = Array.from(document.querySelectorAll('input[name="platform"]:checked')).map((el) => el.value);
-      return checked.length > 0 ? checked : ['Web', 'iOS', 'Android'];
-    }
+        const screenshotFiles = Array.from($('bugScreenshotsInput')?.files || []);
+        const evidenceFiles = Array.from($('bugEvidenceFilesInput')?.files || []);
+        const filesToAttach = [...screenshotFiles, ...evidenceFiles];
 
-    async function buildBugReport() {
-      const rawObs = $('observationInput')?.value || '';
-      if (hasArrowFlow(rawObs)) {
-        rememberArrowFlowIfPresent(rawObs);
-      }
-
-      const env = $('environmentSelect')?.value || 'Stage';
-      const storeType = ($('storeContextSelect')?.value || '').trim();
-      const platforms = getSelectedPlatforms();
-      const platformStr = platforms.join(', ');
-
-      // Ask backend /api/copilot/generate-bug first so learned_rules_memory.json rules drive the report
-      try {
-        const apiResp = await fetch('/api/copilot/generate-bug', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            observation: rawObs,
-            environment: env,
-            platforms,
-            builds: {
-              web: env,
-              ios: `Latest ${env} build`,
-              android: `Latest ${env} build`
-            },
-            storeType,
-            team: appState.manualTeamOverride ? ($('assignedTeamInput')?.value || '').trim() : '',
-            assignee: appState.manualAssigneeOverride ? ($('assignedAssigneeInput')?.value || '').trim() : '',
-            learnedRules: appState.learnedRules
-          })
+        const formData = new FormData();
+        formData.append('summary', summaryText);
+        formData.append('description', reportText || observation);
+        formData.append('team', team);
+        formData.append('assignee', assignee);
+        formData.append('priority', priority);
+        formData.append('environment', environment);
+        formData.append('platforms', JSON.stringify(platforms));
+        formData.append('jiraBaseUrl', jiraBaseUrl);
+        formData.append('jiraProjectKey', jiraProjectKey);
+        formData.append('jiraUsername', jiraUsername);
+        formData.append('jiraApiToken', jiraApiToken);
+        filesToAttach.forEach((file) => {
+          formData.append('screenshots', file, file.name);
         });
-        const apiData = await apiResp.json().catch(() => ({}));
-        if (apiResp.ok && apiData.ok && typeof apiData.report === 'string' && apiData.report.trim()) {
-          if ($('bugReportOutput')) {
-            $('bugReportOutput').value = apiData.report.trim();
+
+        setStatus('Submitting bug to Jira...', 'neutral');
+        const btn = $('createBugBtn');
+        if (btn) btn.disabled = true;
+        if ($('jiraResultBox')) {
+          $('jiraResultBox').classList.add('hidden');
+          $('jiraResultBox').innerHTML = '';
+        }
+
+        try {
+          const resp = await fetch('/api/jira/create-bug', {
+            method: 'POST',
+            body: formData
+          });
+
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok) {
+            throw new Error(data.error || `Jira request failed (${resp.status}).`);
           }
-          const teamMatch = apiData.report.match(/^- \*\*Team:\*\*\s*(.+)$/m);
-          const assigneeMatch = apiData.report.match(/^- \*\*Assignee:\*\*\s*(.+)$/m);
-          if (!appState.manualTeamOverride && $('assignedTeamInput')) {
-            $('assignedTeamInput').value = teamMatch ? teamMatch[1].trim() : '';
-          }
-          if (!appState.manualAssigneeOverride && $('assignedAssigneeInput')) {
-            $('assignedAssigneeInput').value = assigneeMatch ? assigneeMatch[1].trim() : '';
-          }
-          if ($('jiraResultBadge')) {
-            $('jiraResultBadge').textContent = apiData.source === 'memory-rule' ? 'Matched Memory Rule' : 'Tentative Ready';
-          }
+
           setStatus(
-            apiData.source === 'memory-rule'
-              ? `Generated bug report from learned_rules_memory.json (${apiData.matchedRuleId || 'matched rule'}).`
-              : 'Generated tentative QA bug report.',
+            data.key
+              ? `Created Jira issue ${data.key} successfully.`
+              : data.message || 'Jira bug processed.',
             'success'
           );
+
+          if ($('jiraResultBox')) {
+            $('jiraResultBox').classList.remove('hidden');
+            const linkHtml = data.url
+              ? `<div>Issue URL: <a href="${data.url}" target="_blank" rel="noopener noreferrer" class="text-amber-300 underline">${data.key}: ${data.url}</a></div>`
+              : `<div>Key: <strong>${data.key || 'N/A'}</strong></div>`;
+            const attachHtml =
+              Array.isArray(data.attachments) && data.attachments.length > 0
+                ? `<div>Attached files: ${data.attachments.join(', ')}</div>`
+                : '';
+            const attachErrHtml =
+              Array.isArray(data.attachmentErrors) && data.attachmentErrors.length > 0
+                ? `<div class="text-rose-300">Attachment warnings: ${data.attachmentErrors.join('; ')}</div>`
+                : '';
+            $('jiraResultBox').innerHTML = `${linkHtml}${attachHtml}${attachErrHtml}`;
+          }
+        } catch (err) {
+          setStatus(err?.message || 'Failed to create Jira bug.', 'error');
+        } finally {
+          if (btn) btn.disabled = false;
+        }
+      }
+
+      function handleCopyReport() {
+        const text = $('reportOutput')?.value || '';
+        if (!text.trim()) {
+          setStatus('Nothing to copy yet.', 'error');
           return;
         }
-      } catch (_err) {
-        // Fall back to local report builder when offline
-      }
-
-      const cleaned = cleanQaPhrase(rawObs || 'Issue on DG Web & App');
-      let issueSummary = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
-      const lowerObs = issueSummary.toLowerCase();
-
-      const matchedRule = findMatchingRule(lowerObs);
-      const { team, assignee } = resolveRouting(lowerObs, matchedRule);
-
-      if (matchedRule && matchedRule.screen && !hasArrowFlow(matchedRule.screen) && !lowerObs.includes(String(matchedRule.screen).toLowerCase())) {
-        issueSummary = `${issueSummary} on ${matchedRule.screen}`;
-      }
-
-      const storeLine = storeType
-        ? `${storeType} (AI Store: 9800, 11817, 9822, 21456 vs. Omni Store: 6993, 3178, 10300)`
-        : 'Specify active store ID and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context';
-
-      let steps = [
-        '1. Sign in with a valid user account and open the Home Page.',
-        '2. Inspect the Buy It Again carousel on the Home Page for the active store.',
-        '3. Check whether product cards inside the Buy It Again carousel render without errors.'
-      ];
-      let detailedDescription = `${issueSummary} in ${env}. Shoppers cannot complete the expected flow cleanly with accurate UI state and data.`;
-      let expectedResult = 'The screen and component should display accurate data and complete the expected flow cleanly.';
-      let actualResult = `${issueSummary} in ${env}.`;
-      let note3 = 'Check signed-in vs. guest state, active store context, and relevant network or console responses.';
-
-      const isWallet = lowerObs.includes('wallet') || lowerObs.includes('clipped') || lowerObs.includes('in wallet');
-
-      if (hasArrowFlow(rawObs)) {
-        const parsedSteps = parseArrowFlowToSteps(rawObs);
-        if (parsedSteps.length > 0) {
-          steps = parsedSteps;
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        document.body.appendChild(temp);
+        temp.select();
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (_err) {
+          copied = false;
         }
-        if (lowerObs.includes('reward')) {
-          issueSummary = 'Reward status or availability issue after clipping on Deals and viewing Wallet';
-          detailedDescription = `After signing in and clipping a reward on Deals, the expected reward state in Wallet does not render accurately in ${env}. Shoppers cannot confirm clipped reward availability or balance in Wallet.`;
-          expectedResult = 'Clipped rewards from Deals should appear in Wallet with accurate status and balance.';
-          actualResult = 'Wallet does not display the expected clipped reward state or balance after clipping on Deals.';
-          note3 = 'Verify Deals reward clipping state, Wallet sync behavior, and related API responses.';
-        }
-      } else if (matchedRule && Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
-        steps = matchedRule.steps;
-      } else if (matchedRule && matchedRule.screen) {
-        steps = hasArrowFlow(matchedRule.screen)
-          ? parseArrowFlowToSteps(matchedRule.screen)
-          : [
-              `1. Sign in with a registered user account and navigate to ${matchedRule.screen}.`,
-              `2. Inspect the primary list, cards, and status indicators on ${matchedRule.screen} for the active store.`,
-              `3. Observe whether expected items and values render accurately on ${matchedRule.screen}.`
-            ];
-      } else if (lowerObs.includes('password') && (lowerObs.includes('my info') || lowerObs.includes('change'))) {
-        steps = [
-          '1. Sign in with a valid user account and open the My Info screen from account settings.',
-          '2. Select the Change Password section, enter current and new password values, and submit.',
-          '3. Check whether the password updates cleanly or fails with an error or unchanged account state.'
-        ];
-        detailedDescription = `Users cannot change their password on the My Info screen in ${env}. This blocks account holders from updating their sign-in credentials.`;
-        expectedResult = 'The password should update cleanly on the My Info screen and allow signing in with the new password.';
-        actualResult = 'Changing the password fails on the My Info screen and does not update the account password.';
-        note3 = 'Verify account authentication state, password validation/API errors, and subsequent sign-in behavior.';
-      } else if (isWallet) {
-        if (lowerObs.includes('reward') || lowerObs.includes('jfy')) {
-          issueSummary = 'Rewards are not available in DG Wallet > Rewards';
-          steps = [
-            '1. Sign in with a valid user account and open DG Wallet > Rewards.',
-            '2. Inspect the rewards list, reward progress indicator, and available reward cards on DG Wallet > Rewards.',
-            '3. Check whether expected rewards appear accurately under DG Wallet > Rewards.'
-          ];
-          detailedDescription = `Rewards are not available under DG Wallet > Rewards in ${env}. Shoppers cannot view or redeem available rewards in their wallet.`;
-          expectedResult = 'Available rewards and reward progress should appear under DG Wallet > Rewards with accurate status.';
-          actualResult = 'Rewards are not available under DG Wallet > Rewards.';
-          note3 = 'Verify qualifying reward state, account sync to DG Wallet > Rewards, and rewards API responses.';
-        } else if (lowerObs.includes('coupon')) {
-          issueSummary = 'Coupons are not available in DG Wallet > Coupons';
-          steps = [
-            '1. Sign in with a valid user account and open DG Wallet > Coupons.',
-            '2. Inspect the clipped coupons list and coupon balance/count on DG Wallet > Coupons.',
-            '3. Check whether expected coupons appear accurately under DG Wallet > Coupons.'
-          ];
-          detailedDescription = `Coupons are not available under DG Wallet > Coupons in ${env}. Shoppers cannot view or apply clipped coupons in their wallet.`;
-          expectedResult = 'Clipped and available coupons should appear under DG Wallet > Coupons with accurate status and counts.';
-          actualResult = 'Coupons are not available under DG Wallet > Coupons.';
-          note3 = 'Verify coupon clipping sync to DG Wallet > Coupons, expiration/store eligibility, and coupon API responses.';
-        } else if (lowerObs.includes('cashback')) {
-          issueSummary = 'Clipped cashback is not available in DG Wallet > Cashback';
-          steps = [
-            '1. Sign in with a valid user account and open DG Wallet > Cashback.',
-            '2. Inspect the clipped cashback list and cashback balance summary on DG Wallet > Cashback.',
-            '3. Check whether expected cashback items and balance appear accurately under DG Wallet > Cashback.'
-          ];
-          detailedDescription = `Clipped cashback is not available under DG Wallet > Cashback in ${env}. Shoppers cannot verify clipped cashback status or balance in their wallet.`;
-          expectedResult = 'Clipped cashback offers should appear under DG Wallet > Cashback with accurate status and balance.';
-          actualResult = 'Clipped cashback is not available under DG Wallet > Cashback.';
-          note3 = 'Verify Deals clipping sync to DG Wallet > Cashback, account state, and cashback API responses.';
-        }
-      } else if (lowerObs.includes('deals') || lowerObs.includes('coupon')) {
-        steps = [
-          '1. Sign in with a valid user account and open Deals.',
-          '2. Inspect the unclipped offers list on Deals before clipping.',
-          '3. Check whether offer cards load or remain stuck in a loading, empty, or error state.'
-        ];
-        detailedDescription = `Offers fail to load on the Deals page in ${env} prior to clipping. Shoppers cannot browse or clip available offers on Deals.`;
-        expectedResult = 'Unclipped offers on the Deals page should load and render available cards so shoppers can view and clip them.';
-        actualResult = 'Offers fail to load on the Deals page, leaving the list empty or stuck in a loading state.';
-        note3 = 'Check unclipped offers on Deals before clipping, active store ID, and Deals/coupon API responses.';
-      } else if (lowerObs.includes('search') || lowerObs.includes('plp') || lowerObs.includes('pdp') || lowerObs.includes('lays')) {
-        steps = [
-          '1. Open Search > PLP > PDP with an active store selected and search for "lays" in the search bar.',
-          '2. Select a matching product card on PLP to open the product detail view on PDP.',
-          '3. Check whether search results, product titles, prices, and badges render accurately.'
-        ];
-        detailedDescription = `Search results or product details fail to display accurately across Search > PLP > PDP in ${env}. Shoppers cannot reliably find or inspect matching products.`;
-        expectedResult = 'Search > PLP > PDP should display matching products, accurate pricing, and expected badges for the active store.';
-        actualResult = 'Search > PLP > PDP renders incomplete, inaccurate, or empty product results.';
-        note3 = 'Compare AI Store vs. Omni Store search behavior, active store ID, and search/catalog API responses.';
-      } else if (lowerObs.includes('order')) {
-        steps = [
-          '1. Sign in with a valid user account and open Order Details for a placed order.',
-          '2. Inspect the order status banner, ordered item list, and pricing summary on Order Details.',
-          '3. Check whether order state and item details reflect the expected outcome.'
-        ];
-        detailedDescription = `Order information on Order Details does not match expected state in ${env}. Shoppers cannot verify accurate order status or item details.`;
-        expectedResult = 'Order Details should display accurate order status, item details, and totals.';
-        actualResult = 'Order Details displays stale, missing, or inaccurate order information.';
-        note3 = 'Verify order fulfillment/cancellation state, account context, and Order Details API responses.';
+        document.body.removeChild(temp);
+        setStatus(copied ? 'Copied bug report to clipboard.' : 'Unable to copy automatically.', copied ? 'success' : 'error');
       }
 
-      // Apply saved rule overrides directly into description, expected result, and actual result
-      if (matchedRule) {
-        if (matchedRule.description && String(matchedRule.description).trim()) {
-          detailedDescription = String(matchedRule.description).trim();
-        }
-        if (matchedRule.expectedResult && String(matchedRule.expectedResult).trim()) {
-          expectedResult = String(matchedRule.expectedResult).trim();
-        }
-        if (matchedRule.actualResult && String(matchedRule.actualResult).trim()) {
-          actualResult = String(matchedRule.actualResult).trim();
-        }
-      }
+      async function handleSaveLearnedRule() {
+        const keyword = ($('ruleKeywordInput')?.value || '').trim();
+        const flow = ($('ruleFlowInput')?.value || '').trim();
+        const screen = ($('ruleScreenInput')?.value || '').trim();
+        const expectedResult = ($('ruleExpectedInput')?.value || '').trim();
+        const actualResult = ($('ruleActualInput')?.value || '').trim();
 
-      const title = `DG WEB & APP(${platformStr})- ${issueSummary}`;
-      const reportLines = [
-        `### Bug: ${title}`,
-        '',
-        '- **Build:**',
-        `  - Web: ${env}`,
-        `  - iOS: Latest ${env} build`,
-        `  - Android: Latest ${env} build`,
-        `- **Environment:** ${env}`,
-        `- **Platforms:** ${platformStr}`,
-        '- **Test Configuration:**',
-        `  - Store: ${storeLine}`
-      ];
-
-      if (team) {
-        reportLines.push(`- **Team:** ${team}`);
-      }
-      if (assignee) {
-        reportLines.push(`- **Assignee:** ${assignee}`);
-      }
-
-      reportLines.push(
-        '- **Detailed Description:**',
-        `  - ${detailedDescription}`,
-        '- **Steps to Reproduce:**',
-        ...steps.map((s) => `  ${s}`),
-        '- **Expected Result:**',
-        `  - ${expectedResult}`,
-        '- **Actual Result:**',
-        `  - ${actualResult}`,
-        '- **Notes:**',
-        '  - **Note-1:** Note which platforms reproduce the issue and whether any platform behaves as expected.',
-        '  - **Note-2:** Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
-        `  - **Note-3:** ${note3}`,
-        '- **Evidence:**',
-        '  - Attach screenshots or screen recording showing the issue, active store and account state, and relevant network or console logs.'
-      );
-
-      if ($('bugReportOutput')) {
-        $('bugReportOutput').value = reportLines.join('\n');
-      }
-      if ($('jiraResultBadge')) {
-        $('jiraResultBadge').textContent = 'Tentative Ready';
-      }
-      setStatus('Generated tentative QA bug report.', 'success');
-    }
-
-    async function saveCustomRuleFromForm() {
-      const keyword = ($('trainKeywordInput')?.value || '').trim();
-      const screenOrFlow = ($('trainScreenInput')?.value || '').trim();
-      const description = ($('trainDescriptionInput')?.value || '').trim();
-      const expectedResult = ($('trainExpectedInput')?.value || '').trim();
-      const actualResult = ($('trainActualInput')?.value || '').trim();
-      const team = ($('trainTeamInput')?.value || '').trim();
-      const assignee = ($('trainAssigneeInput')?.value || '').trim();
-
-      if (!keyword && !screenOrFlow && !description && !expectedResult && !actualResult) {
-        setStatus('Enter a keyword, flow/screen, description, expected result, or actual result before saving.', 'warning');
-        return;
-      }
-
-      const normalizedFlow = hasArrowFlow(screenOrFlow)
-        ? screenOrFlow
-            .split(/\s*(?:->|→|=>)\s*/)
-            .map((p) => p.trim())
-            .filter(Boolean)
-            .join('->')
-        : '';
-      const steps = normalizedFlow ? parseArrowFlowToSteps(normalizedFlow) : [];
-      const entry = {
-        id: `rule_${Date.now()}`,
-        keyword: keyword.toLowerCase(),
-        flow: normalizedFlow,
-        screen: screenOrFlow,
-        steps,
-        description,
-        expectedResult,
-        actualResult,
-        team,
-        assignee
-      };
-
-      appState.learnedRules.unshift(entry);
-      saveLearnedRulesToStorage(false);
-
-      if (team) {
-        appState.manualTeamOverride = true;
-        if ($('assignedTeamInput')) $('assignedTeamInput').value = team;
-      }
-      if (assignee) {
-        appState.manualAssigneeOverride = true;
-        if ($('assignedAssigneeInput')) $('assignedAssigneeInput').value = assignee;
-      }
-
-      if (description && $('bugReportOutput')?.value) {
-        const currentReport = $('bugReportOutput').value;
-        $('bugReportOutput').value = currentReport.replace(
-          /(- \*\*Detailed Description:\*\*\n\s*- )[^\n]*/,
-          `$1${description}`
-        );
-      }
-      if (expectedResult && $('bugReportOutput')?.value) {
-        const currentReport = $('bugReportOutput').value;
-        $('bugReportOutput').value = currentReport.replace(
-          /(- \*\*Expected Result:\*\*\n\s*- )[^\n]*/,
-          `$1${expectedResult}`
-        );
-      }
-      if (actualResult && $('bugReportOutput')?.value) {
-        const currentReport = $('bugReportOutput').value;
-        $('bugReportOutput').value = currentReport.replace(
-          /(- \*\*Actual Result:\*\*\n\s*- )[^\n]*/,
-          `$1${actualResult}`
-        );
-      }
-
-      try {
-        const memResp = await fetch('/api/memory/rules', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(entry)
-        });
-        const memData = await memResp.json().catch(() => ({}));
-        if (memResp.ok && typeof memData.count === 'number') {
-          appState.backendMemoryCount = memData.count;
-        }
-      } catch (_err) {
-        // Local state remains updated if offline
-      }
-
-      buildBugReport();
-      showPopup('Saved successfully');
-      setStatus('Saved successfully to backend memory and applied changes.', 'success');
-    }
-
-    async function createJiraBug() {
-      const reportText = ($('bugReportOutput')?.value || '').trim();
-      if (!reportText) {
-        buildBugReport();
-      }
-      const finalReport = ($('bugReportOutput')?.value || '').trim();
-      if (!finalReport) {
-        setStatus('Generate a bug report before clicking Create.', 'warning');
-        return;
-      }
-
-      const firstLine = finalReport.split('\n')[0] || '';
-      const summary = firstLine.replace(/^###\s*Bug:\s*/i, '').trim() || 'DG Web & App Bug';
-      const jiraProjectKey = ($('jiraProjectKeyInput')?.value || 'DGQA').trim() || 'DGQA';
-      const priority = $('jiraPrioritySelect')?.value || 'P2 (Medium)';
-      const jiraBaseUrl = ($('jiraBaseUrlInput')?.value || appState.session.jiraBaseUrl || '').trim();
-      const team = ($('assignedTeamInput')?.value || '').trim();
-      const assignee = ($('assignedAssigneeInput')?.value || '').trim();
-
-      setStatus('Submitting bug to Jira...', 'neutral');
-      try {
-        const resp = await fetch('/api/jira/create-bug', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            summary,
-            description: finalReport,
-            team,
-            assignee,
-            priority,
-            jiraBaseUrl,
-            jiraProjectKey,
-            jiraUsername: appState.session.email,
-            jiraApiToken: appState.session.apiKey
-          })
-        });
-
-        const data = await resp.json().catch(() => ({}));
-        if (!resp.ok || !data.ok) {
-          if ($('jiraResultBadge')) $('jiraResultBadge').textContent = 'Jira Error';
-          setStatus(data.error || `Jira request failed (${resp.status}).`, 'error');
+        if (!keyword && !flow && !screen && !expectedResult && !actualResult) {
+          setStatus('Enter at least a keyword, flow, or screen to save a rule.', 'error');
           return;
         }
 
-        if (data.preparedOnly) {
-          if ($('jiraResultBadge')) $('jiraResultBadge').textContent = 'Prepared Payload';
-          setStatus(data.message || data.warning || 'Prepared Jira bug payload.', 'warning');
-          return;
+        const ruleObj = {
+          keyword,
+          flow,
+          screen,
+          expectedResult,
+          actualResult,
+          team: ($('assignedTeamInput')?.value || '').trim(),
+          assignee: ($('assignedAssigneeInput')?.value || '').trim()
+        };
+
+        appState.learnedRules = [ruleObj, ...appState.learnedRules];
+        saveLocalRules(appState.learnedRules);
+
+        try {
+          await fetch('/api/memory/rules', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(ruleObj)
+          });
+          setStatus('Saved rule to browser and backend memory.', 'success');
+        } catch (_err) {
+          setStatus('Saved rule locally in browser.', 'success');
         }
+      }
 
-        if ($('jiraResultBadge')) {
-          $('jiraResultBadge').textContent = data.key ? `Created ${data.key}` : 'Created';
+      async function handleClearMemory() {
+        appState.learnedRules = [];
+        saveLocalRules([]);
+        try {
+          await fetch('/api/memory/rules', { method: 'DELETE' });
+          setStatus('Cleared backend and browser memory rules.', 'success');
+        } catch (_err) {
+          setStatus('Cleared browser memory rules.', 'success');
         }
-        setStatus(
-          data.url
-            ? `Created Jira bug ${data.key}: ${data.url}`
-            : `Created Jira bug ${data.key || ''}.`,
-          'success'
-        );
-      } catch (err) {
-        if ($('jiraResultBadge')) $('jiraResultBadge').textContent = 'Network Error';
-        setStatus(err?.message || 'Unable to reach /api/jira/create-bug.', 'error');
       }
-    }
 
-    function copyReportToClipboard() {
-      const textarea = $('bugReportOutput');
-      if (!textarea || !textarea.value.trim()) {
-        setStatus('Nothing to copy yet. Click Tentative first.', 'warning');
-        return;
-      }
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showPopup('Saved successfully');
-        setStatus('Copied bug report to clipboard.', 'success');
-      } catch (_err) {
-        setStatus('Unable to copy automatically; please copy from the output box.', 'warning');
-      }
-    }
-
-    function downloadSelfHtml() {
-      try {
+      function handleDownloadHtml() {
         const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
         const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -1218,81 +594,27 @@
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        setStatus('Downloaded index.html.', 'success');
-      } catch (_err) {
-        setStatus('Unable to download file in this browser context.', 'warning');
-      }
-    }
-
-    function enterStudio(emailText = 'Guest QA') {
-      appState.session.email = emailText;
-      saveSession();
-      if ($('signedInUserLabel')) {
-        $('signedInUserLabel').textContent = `Signed in as ${emailText}`;
-      }
-      if ($('jiraBaseUrlInput') && appState.session.jiraBaseUrl) {
-        $('jiraBaseUrlInput').value = appState.session.jiraBaseUrl;
-      }
-      $('signInView')?.classList.add('hidden');
-      $('studioApp')?.classList.remove('hidden');
-    }
-
-    function bindEvents() {
-      loadSession();
-      loadLearnedRules();
-
-      if (appState.session.email || appState.session.apiKey) {
-        enterStudio(appState.session.email || 'QA Engineer');
       }
 
-      $('signInForm')?.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = ($('loginEmailInput')?.value || '').trim();
-        const apiKey = ($('loginApiKeyInput')?.value || '').trim();
-        const jiraBaseUrl = ($('loginJiraUrlInput')?.value || '').trim();
-        appState.session = { email, apiKey, jiraBaseUrl };
-        enterStudio(email || 'QA Engineer');
+      window.addEventListener('DOMContentLoaded', () => {
+        $('tentativeBtn')?.addEventListener('click', handleGenerateTentative);
+        $('createBugBtn')?.addEventListener('click', handleCreateJiraBug);
+        $('copyReportBtn')?.addEventListener('click', handleCopyReport);
+        $('saveRuleBtn')?.addEventListener('click', handleSaveLearnedRule);
+        $('clearMemoryBtn')?.addEventListener('click', handleClearMemory);
+        $('downloadHtmlBtn')?.addEventListener('click', handleDownloadHtml);
+        $('signOutBtn')?.addEventListener('click', () => {
+          setStatus('Session remains active for local testing.', 'neutral');
+        });
+
+        $('bugEvidenceFilesInput')?.addEventListener('change', () => {
+          renderFileList($('bugEvidenceFilesInput'), $('bugEvidenceFilesList'), 'Evidence files');
+        });
+        $('bugScreenshotsInput')?.addEventListener('change', () => {
+          renderFileList($('bugScreenshotsInput'), $('bugScreenshotsList'), 'Screenshots');
+        });
       });
-
-      $('continueGuestBtn')?.addEventListener('click', () => {
-        enterStudio('Guest QA');
-      });
-
-      $('signOutBtn')?.addEventListener('click', () => {
-        appState.session = { email: '', apiKey: '', jiraBaseUrl: '' };
-        saveSession();
-        $('studioApp')?.classList.add('hidden');
-        $('signInView')?.classList.remove('hidden');
-      });
-
-      $('assignedTeamInput')?.addEventListener('input', () => {
-        appState.manualTeamOverride = Boolean(($('assignedTeamInput')?.value || '').trim());
-      });
-
-      $('assignedAssigneeInput')?.addEventListener('input', () => {
-        appState.manualAssigneeOverride = Boolean(($('assignedAssigneeInput')?.value || '').trim());
-      });
-
-      $('tentativeBtn')?.addEventListener('click', buildBugReport);
-      $('createJiraBtn')?.addEventListener('click', createJiraBug);
-      $('copyReportBtn')?.addEventListener('click', copyReportToClipboard);
-      $('downloadHtmlBtn')?.addEventListener('click', downloadSelfHtml);
-      $('saveLearnedRuleBtn')?.addEventListener('click', saveCustomRuleFromForm);
-
-      $('clearLearnedRulesBtn')?.addEventListener('click', async () => {
-        appState.learnedRules = [];
-        saveLearnedRulesToStorage(false);
-        try {
-          await fetch('/api/memory/rules', { method: 'DELETE' });
-        } catch (_err) {
-          // Ignore network errors
-        }
-        showPopup('Saved successfully');
-        setStatus('Cleared backend memory rules.', 'neutral');
-      });
-    }
-
-    window.addEventListener('DOMContentLoaded', bindEvents);
+    })();
   </script>
 </body>
 </html>
