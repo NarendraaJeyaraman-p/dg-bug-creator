@@ -514,6 +514,18 @@ function buildFallbackReport({
     '- **Expected Result:**',
     `  - ${expectedResult}`,
     '- **Actual Result:**',
+    `  - ${actualResult}`,
+    '- **Notes:**',
+    '  - **Note-1:** Note which platforms reproduce the issue and whether any platform behaves as expected.',
+    '  - **Note-2:** Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
+    `  - **Note-3:** ${note3}`,
+    '- **Evidence:**',
+    '  - Attach screenshots or screen recording showing the issue, active store and account state, and relevant network or console logs.'
+  );
+
+  return lines.join('\n');
+}
+
 // Generate bug report endpoint (uses learned_rules_memory.json first, and uses OpenAI only if no learned rule matches)
 app.post('/api/copilot/generate-bug', async (req, res) => {
   try {
