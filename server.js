@@ -254,72 +254,90 @@ app.post('/api/jira/create-bug', async (req, res) => {
       return res.status(400).json({ ok: false, error: 'Bug summary or description is required.' });
     }
 
-    // If Jira credentials and base URL are provided, attempt real Jira REST API creation
-    if (jiraBaseUrl && jiraUsername && jiraApiToken) {
-      const cleanBase = String(jiraBaseUrl).replace(/\/+$/, '');
-      const auth = Buffer.from(`${jiraUsername}:${jiraApiToken}`).toString('base64');
+    const resolvedBaseUrl = String(jiraBaseUrl || process.env.JIRA_BASE_URL || '').trim();
+    const resolvedUsername = String(jiraUsername || process.env.JIRA_USERNAME || process.env.JIRA_EMAIL || '').trim();
+    const resolvedToken = String(jiraApiToken || process.env.JIRA_API_TOKEN || '').trim();
+    const resolvedProjectKey = String(jiraProjectKey || 'DGQA').trim() || 'DGQA';
 
-      const jiraResp = await fetch(`${cleanBase}/rest/api/3/issue`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Basic ${auth}`,
-          Accept: 'application/json',
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          fields: {
-            project: { key: jiraProjectKey || 'DGQA' },
-            summary,
-            issuetype: { name: 'Bug' },
-            description: {
-              type: 'doc',
-              version: 1,
+    if (!resolvedBaseUrl) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Jira Base URL is required to create a real Jira bug (for example, https://dollargeneral.atlassian.net).'
+      });
+    }
+
+    if (!resolvedUsername || !resolvedToken) {
+      return res.status(400).json({
+        ok: false,
+        error: 'Jira Username / Email and API Key / Token are required to authenticate with Jira.'
+      });
+    }
+
+    const cleanBase = resolvedBaseUrl.replace(/\/+$/, '');
+    const auth = Buffer.from(`${resolvedUsername}:${resolvedToken}`).toString('base64');
+
+    const issuePayload = {
+      fields: {
+        project: { key: resolvedProjectKey },
+        summary,
+        issuetype: { name: 'Bug' },
+        description: {
+          type: 'doc',
+          version: 1,
+          content: [
+            {
+              type: 'paragraph',
               content: [
                 {
-                  type: 'paragraph',
-                  content: [
-                    {
-                      type: 'text',
-                      text: description || summary
-                    }
-                  ]
+                  type: 'text',
+                  text: description || summary
                 }
               ]
             }
-          }
-        })
-      });
-
-      const jiraData = await jiraResp.json().catch(() => ({}));
-      if (jiraResp.ok && jiraData.key) {
-        return res.status(200).json({
-          ok: true,
-          key: jiraData.key,
-          url: `${cleanBase}/browse/${jiraData.key}`,
-          team,
-          assignee,
-          priority
-        });
+          ]
+        }
       }
+    };
 
+    const jiraResp = await fetch(`${cleanBase}/rest/api/3/issue`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(issuePayload)
+    });
+
+    const jiraData = await jiraResp.json().catch(() => ({}));
+    if (jiraResp.ok && jiraData.key) {
       return res.status(200).json({
         ok: true,
-        message: `Prepared Jira payload for ${jiraProjectKey || 'DGQA'} (Jira response: ${jiraData.message || jiraResp.status})`,
+        key: jiraData.key,
+        url: `${cleanBase}/browse/${jiraData.key}`,
         team,
         assignee,
         priority
       });
     }
 
-    return res.status(200).json({
-      ok: true,
-      message: `Prepared Jira bug payload for project ${jiraProjectKey || 'DGQA'}`,
-      team,
-      assignee,
-      priority
+    const detailMessages = [
+      jiraData.message,
+      ...(Array.isArray(jiraData.errorMessages) ? jiraData.errorMessages : []),
+      ...(jiraData.errors && typeof jiraData.errors === 'object' ? Object.values(jiraData.errors) : [])
+    ].filter(Boolean);
+
+    return res.status(jiraResp.status >= 400 ? jiraResp.status : 502).json({
+      ok: false,
+      error: detailMessages.length > 0
+        ? `Jira rejected issue creation (${jiraResp.status}) for ${resolvedProjectKey}: ${detailMessages.join('; ')}`
+        : `Jira returned HTTP ${jiraResp.status} while creating issue in ${resolvedProjectKey}.`
     });
   } catch (err) {
-    return res.status(500).json({ ok: false, error: err?.message || 'Failed to create Jira bug' });
+    return res.status(500).json({
+      ok: false,
+      error: err?.message || 'Failed to connect to Jira REST API'
+    });
   }
 });
 

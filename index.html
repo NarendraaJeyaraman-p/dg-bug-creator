@@ -324,7 +324,7 @@
             <input
               id="jiraBaseUrlInput"
               type="text"
-              placeholder="https://your-domain.atlassian.net"
+              placeholder="https://dollargeneral.atlassian.net"
               class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-400"
             />
           </div>
@@ -886,13 +886,19 @@
       const description = getVal('bugReportOutput').trim();
       const team = getVal('assignedTeamInput').trim();
       const assignee = getVal('assignedAssigneeInput').trim();
-      const jiraBaseUrl = getVal('jiraBaseUrlInput').trim();
+      const rawJiraBaseUrl = getVal('jiraBaseUrlInput').trim();
+      const jiraBaseUrl = rawJiraBaseUrl || 'https://dollargeneral.atlassian.net';
       const jiraProjectKey = getVal('jiraProjectKeyInput').trim() || 'DGQA';
       const jiraUsername = getVal('jiraUsernameInput').trim() || appState.username;
       const jiraApiToken = getVal('jiraApiTokenInput').trim() || appState.apiKey;
 
       if (!summary && !description) {
         showBanner('Click Tentative first to generate bug details before clicking Create.', 'error');
+        return;
+      }
+
+      if (!jiraUsername || !jiraApiToken) {
+        showBanner('Enter your Jira Username / Email and API Key / Token before clicking Create.', 'error');
         return;
       }
 
@@ -916,7 +922,7 @@
       writeStore('dg_jira_project_key', jiraProjectKey);
 
       showBanner(
-        `Submitting "${resolvedSummary}"${team ? ` | Team: ${team}` : ''}${assignee ? ` | Assignee: ${assignee}` : ''}...`,
+        `Creating Jira bug in ${jiraProjectKey} (${jiraBaseUrl}) for "${resolvedSummary}"...`,
         'neutral'
       );
 
@@ -928,29 +934,22 @@
         });
         const data = await resp.json().catch(() => ({}));
 
-        if (resp.ok && data.ok) {
-          if (data.key) {
-            showBanner(
-              `Created Jira issue ${data.key}${data.url ? ` (${data.url})` : ''}${team ? ` | Team: ${team}` : ''}${assignee ? ` | Assignee: ${assignee}` : ''}.`,
-              'success'
-            );
-          } else {
-            showBanner(
-              `${data.message || 'Prepared Jira payload.'} | Summary: ${resolvedSummary}${team ? ` | Team: ${team}` : ''}${assignee ? ` | Assignee: ${assignee}` : ''}`,
-              'success'
-            );
-          }
+        if (resp.ok && data.ok && data.key) {
+          showBanner(
+            `Created Jira issue ${data.key}${data.url ? ` (${data.url})` : ''}${team ? ` | Team: ${team}` : ''}${assignee ? ` | Assignee: ${assignee}` : ''}.`,
+            'success'
+          );
           return;
         }
 
         showBanner(
-          data.error || `Jira endpoint returned status ${resp.status}. Prepared locally for "${resolvedSummary}".`,
+          data.error || `Jira did not create the issue (status ${resp.status}). Check your Jira Base URL, project key (${jiraProjectKey}), and API token.`,
           'error'
         );
-      } catch (_err) {
+      } catch (err) {
         showBanner(
-          `Prepared locally (no backend response). Summary: "${resolvedSummary}"${team ? ` | Team: ${team}` : ''}${assignee ? ` | Assignee: ${assignee}` : ''}`,
-          'neutral'
+          `Could not reach /api/jira/create-bug: ${err?.message || 'Network error'}. Make sure server.js is running and accessible.`,
+          'error'
         );
       }
     }
