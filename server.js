@@ -364,7 +364,19 @@ function buildFallbackReport({
 
   const isWallet = lowerObs.includes('wallet') || lowerObs.includes('clipped') || lowerObs.includes('in wallet');
 
-  if (hasArrowFlow(observation)) {
+  if (matchedRule && Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
+    steps = matchedRule.steps;
+    if (matchedRule.expectedResult && String(matchedRule.expectedResult).trim()) {
+      expectedResult = String(matchedRule.expectedResult).trim();
+    }
+    if (matchedRule.actualResult && String(matchedRule.actualResult).trim()) {
+      actualResult = String(matchedRule.actualResult).trim();
+    }
+    detailedDescription = matchedRule.description && String(matchedRule.description).trim()
+      ? String(matchedRule.description).trim()
+      : `${actualResult} in ${environment}. Shoppers cannot complete ${matchedRule.screen || matchedRule.flow || 'the flow'} as expected.`;
+    note3 = `Verify ${matchedRule.screen || 'the affected flow'}, account/store state, and related API responses.`;
+  } else if (hasArrowFlow(observation)) {
     const parsedSteps = parseArrowFlowToSteps(observation);
     if (parsedSteps.length > 0) {
       steps = parsedSteps;
@@ -376,17 +388,6 @@ function buildFallbackReport({
       actualResult = 'Wallet does not display the expected clipped reward state or balance after clipping on Deals.';
       note3 = 'Verify Deals reward clipping state, Wallet sync behavior, and related API responses.';
     }
-  } else if (matchedRule && Array.isArray(matchedRule.steps) && matchedRule.steps.length > 0) {
-    steps = matchedRule.steps;
-    if (matchedRule.expectedResult) {
-      expectedResult = String(matchedRule.expectedResult).trim();
-    }
-    if (matchedRule.actualResult) {
-      actualResult = String(matchedRule.actualResult).trim();
-    }
-    detailedDescription = matchedRule.description && String(matchedRule.description).trim()
-      ? String(matchedRule.description).trim()
-      : `${resolvedTitle} in ${environment}. ${actualResult}`;
   } else if (matchedRule && matchedRule.screen) {
     steps = hasArrowFlow(matchedRule.screen)
       ? parseArrowFlowToSteps(matchedRule.screen)
