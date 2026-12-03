@@ -11,11 +11,11 @@ const MEMORY_FILE = path.join(__dirname, 'learned_rules_memory.json');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Parse JSON and URL-encoded request bodies
+// Parse JSON and URL-encoded request bodies safely
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 
-// Serve static files (including index.html) from the project root
+// Serve static files from the project root
 app.use(express.static(__dirname));
 
 // Load persisted backend memory rules from disk safely
@@ -56,23 +56,25 @@ function syncBackendMemoryFromDisk() {
   return backendMemoryRules;
 }
 
+// Check if text contains arrow-delimited flow steps
 function hasArrowFlow(text) {
   return /\s*(?:->|→|=>)\s*/.test(String(text || ''));
 }
 
+// Convert a single arrow-flow segment into a numbered QA reproduction step
 function formatArrowSegmentToStep(segment, index) {
   const clean = String(segment || '').replace(/\s+/g, ' ').trim();
   const lower = clean.toLowerCase();
   if (!clean) return null;
 
   if (lower === 'login' || lower === 'sign in') {
-    return `${index}. Sign in with a registered user account.`;
+    return `${index}. Complete LOGIN.`;
   }
   if (lower === 'deals' || lower === 'deals page') {
-    return `${index}. Navigate to the Deals page.`;
+    return `${index}. Navigate to Deals.`;
   }
   if (lower === 'rewards' || lower === 'rewards section') {
-    return `${index}. Open the Rewards section on the Deals page.`;
+    return `${index}. Navigate to Rewards.`;
   }
   if (lower === 'clip the reward' || lower === 'clip reward') {
     return `${index}. Clip the eligible reward offer.`;
@@ -81,17 +83,18 @@ function formatArrowSegmentToStep(segment, index) {
     return `${index}. Navigate to Wallet.`;
   }
   if (lower === 'observe' || lower === 'verify') {
-    return `${index}. Observe the displayed rewards state, status, and balance in Wallet.`;
+    return `${index}. Observe the screen UI state and displayed data.`;
   }
   if (/^clip\b/i.test(clean)) {
-    return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)} and verify the clipped state.`;
+    return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)}.`;
   }
   if (/^observe\b/i.test(clean)) {
-    return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)} the screen UI state and displayed data.`;
+    return `${index}. ${clean.charAt(0).toUpperCase() + clean.slice(1)}.`;
   }
-  return `${index}. Navigate to ${clean} and inspect the displayed UI state.`;
+  return `${index}. Navigate to ${clean}.`;
 }
 
+// Convert a full arrow-delimited flow string into numbered QA steps
 function parseArrowFlowToSteps(flowText) {
   const parts = String(flowText || '')
     .split(/\s*(?:->|→|=>)\s*/)
@@ -105,7 +108,7 @@ function parseArrowFlowToSteps(flowText) {
   return formatted;
 }
 
-// Merge incoming rules with backend memory and return a deduplicated list
+// Merge or insert a learned rule without losing existing entries
 function upsertMemoryRule(ruleInput, existingRules = backendMemoryRules) {
   const incoming = ruleInput && typeof ruleInput === 'object' ? ruleInput : {};
   const keyword = String(incoming.keyword || '').trim().toLowerCase();
@@ -160,7 +163,7 @@ function upsertMemoryRule(ruleInput, existingRules = backendMemoryRules) {
   return list;
 }
 
-// Score rules using keyword, screen, arrow-flow head, and domain token overlap
+// Score rules against user input using keyword, screen, arrow flow, and domain terms
 function findBestRuleMatch(lowerText, combinedRules = []) {
   const input = String(lowerText || '').toLowerCase().trim();
   if (!input || !Array.isArray(combinedRules) || combinedRules.length === 0) {
@@ -229,6 +232,7 @@ function findBestRuleMatch(lowerText, combinedRules = []) {
   return bestScore >= 4 ? bestRule : null;
 }
 
+// Detect wallet sub-tab intent when no learned rule overrides it
 function detectWalletBucket(lowerObs) {
   if (lowerObs.includes('reward') || lowerObs.includes('jfy')) return 'rewards';
   if (lowerObs.includes('coupon')) return 'coupons';
@@ -236,7 +240,7 @@ function detectWalletBucket(lowerObs) {
   return null;
 }
 
-// Build a clean fallback bug report using learned rules first and domain templates second
+// Build a structured QA bug report using matched learned rules first
 function buildFallbackReport({
   observation = '',
   environment = 'Stage',
@@ -246,7 +250,9 @@ function buildFallbackReport({
   team = '',
   assignee = '',
   learnedRules = [],
-  fallbackDraft = ''
+  fallbackDraft = '',
+  includeNotes = false,
+  evidenceFiles = []
 }) {
   if (fallbackDraft && typeof fallbackDraft === 'string' && fallbackDraft.trim()) {
     return fallbackDraft.trim();
@@ -421,6 +427,8 @@ function buildFallbackReport({
   if (matchedRule) {
     if (matchedRule.description && String(matchedRule.description).trim()) {
       detailedDescription = String(matchedRule.description).trim();
+    } else if (matchedRule.keyword || matchedRule.actualResult) {
+      detailedDescription = `${matchedRule.actualResult || resolvedTitle} in ${environment}. Shoppers cannot complete the expected flow cleanly with accurate UI state and data.`;
     }
     if (matchedRule.expectedResult && String(matchedRule.expectedResult).trim()) {
       expectedResult = String(matchedRule.expectedResult).trim();
@@ -430,42 +438,67 @@ function buildFallbackReport({
     }
   }
 
+  const normalizedSteps = steps.map((step, idx) => {
+    const cleanStep = String(step || '').replace(/^\d+\.\s*/, '').trim();
+    return `${idx + 1}. ${cleanStep}`;
+  });
+
+  const evidenceItems = Array.isArray(evidenceFiles)
+    ? evidenceFiles.map((f) => String(f || '').trim()).filter(Boolean)
+    : [];
+
   const lines = [
     `### Bug: DG WEB & APP(${platformList})- ${resolvedTitle}`,
     '',
-    '- **Build:**',
-    `  - Web: ${builds.web || environment}`,
-    `  - iOS: ${builds.ios || `Latest ${environment} build`}`,
-    `  - Android: ${builds.android || `Latest ${environment} build`}`,
-    `- **Environment:** ${environment}`,
-    `- **Platforms:** ${platformList}`,
-    '- **Test Configuration:**',
-    `  - Store: ${storeLine}`
+    'Build:',
+    `- Web: ${builds.web || environment}`,
+    `- iOS: ${builds.ios || `Latest ${environment} build`}`,
+    `- Android: ${builds.android || `Latest ${environment} build`}`,
+    `Environment: ${environment}`,
+    `Platforms: ${platformList}`,
+    'Test Configuration:',
+    `- Store: ${storeLine}`
   ];
 
   if (resolvedTeam && String(resolvedTeam).trim()) {
-    lines.push(`- **Team:** ${String(resolvedTeam).trim()}`);
+    lines.push(`Team: ${String(resolvedTeam).trim()}`);
   }
   if (resolvedAssignee && String(resolvedAssignee).trim()) {
-    lines.push(`- **Assignee:** ${String(resolvedAssignee).trim()}`);
+    lines.push(`Assignee: ${String(resolvedAssignee).trim()}`);
   }
 
   lines.push(
-    '- **Detailed Description:**',
-    `  - ${detailedDescription}`,
-    '- **Steps to Reproduce:**',
-    ...steps.map((step) => `  ${step}`),
-    '- **Expected Result:**',
-    `  - ${expectedResult}`,
-    '- **Actual Result:**',
-    `  - ${actualResult}`,
-    '- **Notes:**',
-    '  - **Note-1:** Note which platforms reproduce the issue and whether any platform behaves as expected.',
-    '  - **Note-2:** Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
-    `  - **Note-3:** ${note3}`,
-    '- **Evidence:**',
-    '  - Attach screenshots or screen recording showing the issue, active store and account state, and relevant network or console logs.'
+    'Detailed Description:',
+    `- ${detailedDescription}`,
+    'Steps to Reproduce:',
+    ...normalizedSteps,
+    'Expected Result:',
+    `- ${expectedResult}`,
+    'Actual Result:',
+    `- ${actualResult}`
   );
+
+  if (includeNotes) {
+    lines.push(
+      'Notes:',
+      '- Note-1: Note which platforms reproduce the issue and whether any platform behaves as expected.',
+      '- Note-2: Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
+      `- Note-3: ${note3}`
+    );
+  }
+
+  if (evidenceItems.length > 0) {
+    lines.push(
+      'Evidence:',
+      ...evidenceItems.map((fileName) => `- Attached file: ${fileName}`),
+      '- Attach screenshots or screen recording showing the issue, active store and account state, and relevant network or console logs.'
+    );
+  } else {
+    lines.push(
+      'Evidence:',
+      '- Attach screenshots or screen recording showing the issue, active store and account state, and relevant network or console logs.'
+    );
+  }
 
   return lines.join('\n');
 }
@@ -596,7 +629,7 @@ app.post('/api/vision/analyze', async (req, res) => {
   }
 });
 
-// Jira bug creation endpoint with automatic Bug Environment field & array retry support
+// Jira bug creation endpoint with Bug Environment, TeamName, Assignee, and Labels support
 app.post('/api/jira/create-bug', async (req, res) => {
   try {
     const {
@@ -763,7 +796,7 @@ app.post('/api/jira/create-bug', async (req, res) => {
       return candidates;
     };
 
-    // Resolve optional custom Team Name field and Assignee user accountId in Jira
+    // Resolve optional TeamName, Assignee, and Labels safely without blocking issue creation
     const resolveMetadataFields = async (fieldsList = []) => {
       const extra = {};
       const cleanTeam = String(team || '').trim();
@@ -775,8 +808,49 @@ app.post('/api/jira/create-bug', async (req, res) => {
           String(f?.id || '').startsWith('customfield_')
         );
         if (teamField?.id) {
-          const formattedTeam = /^dse-/i.test(cleanTeam) ? cleanTeam : `DSE-${cleanTeam}`;
-          extra[teamField.id] = formattedTeam;
+          const normalizedTeam = cleanTeam.replace(/\s*\([^)]*\)\s*/g, '').trim();
+          const candidates = Array.from(new Set([
+            normalizedTeam,
+            /^dse-/i.test(normalizedTeam) ? normalizedTeam : `DSE-${normalizedTeam}`,
+            `DSE-${normalizedTeam.replace(/\s+/g, ' ')}`
+          ])).filter(Boolean);
+
+          let matchedOption = null;
+          try {
+            const metaResp = await fetch(
+              `${cleanBase}/rest/api/3/issue/createmeta/${encodeURIComponent(resolvedProjectKey)}/issuetypes`,
+              { method: 'GET', headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' } }
+            );
+            const metaData = metaResp.ok ? await metaResp.json().catch(() => ({})) : {};
+            const issueTypes = Array.isArray(metaData?.issueTypes) ? metaData.issueTypes : [];
+            const bugType = issueTypes.find((t) => String(t?.name || '').toLowerCase() === 'bug');
+            if (bugType?.id) {
+              const fieldMetaResp = await fetch(
+                `${cleanBase}/rest/api/3/issue/createmeta/${encodeURIComponent(resolvedProjectKey)}/issuetypes/${encodeURIComponent(bugType.id)}`,
+                { method: 'GET', headers: { Authorization: `Basic ${auth}`, Accept: 'application/json' } }
+              );
+              const fieldMetaData = fieldMetaResp.ok ? await fieldMetaResp.json().catch(() => ({})) : {};
+              const fieldItems = Array.isArray(fieldMetaData?.fields)
+                ? fieldMetaData.fields
+                : Object.values(fieldMetaData?.fields || {});
+              const matchedMeta = fieldItems.find((item) => item?.fieldId === teamField.id || item?.key === teamField.id);
+              const allowed = Array.isArray(matchedMeta?.allowedValues) ? matchedMeta.allowedValues : [];
+              matchedOption = allowed.find((opt) => {
+                const label = String(opt?.value || opt?.name || '').toLowerCase();
+                return candidates.some((c) => label === c.toLowerCase() || label.includes(normalizedTeam.toLowerCase()));
+              });
+            }
+          } catch (_teamMetaErr) {
+            matchedOption = null;
+          }
+
+          if (matchedOption?.id) {
+            extra[teamField.id] = { id: String(matchedOption.id) };
+          } else if (matchedOption?.value || matchedOption?.name) {
+            extra[teamField.id] = { value: String(matchedOption.value || matchedOption.name) };
+          } else {
+            extra[teamField.id] = candidates[1] || candidates[0];
+          }
         }
       }
 
@@ -794,7 +868,7 @@ app.post('/api/jira/create-bug', async (req, res) => {
             extra.assignee = { accountId: matchedUser.accountId };
           }
         } catch (_userErr) {
-          // Skip assignee field if user lookup fails or permissions restrict search
+          // Skip assignee field if user search is restricted
         }
       }
 
@@ -853,9 +927,11 @@ app.post('/api/jira/create-bug', async (req, res) => {
       }
     }
 
-    // If an optional custom Team Name field rejected the payload, retry once without it
     if (!jiraResp.ok && metadataFields && Object.keys(metadataFields).length > 0) {
-      const fallbackMeta = { ...(metadataFields.assignee ? { assignee: metadataFields.assignee } : {}), ...(metadataFields.labels ? { labels: metadataFields.labels } : {}) };
+      const fallbackMeta = {
+        ...(metadataFields.assignee ? { assignee: metadataFields.assignee } : {}),
+        ...(metadataFields.labels ? { labels: metadataFields.labels } : {})
+      };
       const retryMeta = await postIssue(buildIssuePayload(fallbackMeta));
       if (retryMeta.resp.ok && retryMeta.data?.key) {
         jiraResp = retryMeta.resp;
