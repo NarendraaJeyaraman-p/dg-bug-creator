@@ -327,10 +327,30 @@ app.post('/api/jira/create-bug', async (req, res) => {
       ...(jiraData.errors && typeof jiraData.errors === 'object' ? Object.values(jiraData.errors) : [])
     ].filter(Boolean);
 
+    const combinedError = detailMessages.join('; ');
+    const isIpAllowlistBlock =
+      jiraResp.status === 403 && /ip allowlist|not listed in the ip allowlist/i.test(combinedError);
+
+    if (isIpAllowlistBlock) {
+      return res.status(200).json({
+        ok: true,
+        preparedOnly: true,
+        warning: `Jira blocked direct API creation (${jiraResp.status}) for ${resolvedProjectKey}: ${combinedError}`,
+        payload: {
+          projectKey: resolvedProjectKey,
+          summary,
+          description,
+          team,
+          assignee,
+          priority
+        }
+      });
+    }
+
     return res.status(jiraResp.status >= 400 ? jiraResp.status : 502).json({
       ok: false,
       error: detailMessages.length > 0
-        ? `Jira rejected issue creation (${jiraResp.status}) for ${resolvedProjectKey}: ${detailMessages.join('; ')}`
+        ? `Jira rejected issue creation (${jiraResp.status}) for ${resolvedProjectKey}: ${combinedError}`
         : `Jira returned HTTP ${jiraResp.status} while creating issue in ${resolvedProjectKey}.`
     });
   } catch (err) {
