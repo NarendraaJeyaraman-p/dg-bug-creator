@@ -335,6 +335,7 @@ app.post('/api/jira/create-bug', async (req, res) => {
       return res.status(200).json({
         ok: true,
         preparedOnly: true,
+        message: `Prepared Jira bug payload for project ${resolvedProjectKey} | Summary: ${summary} (Jira IP allowlist blocked direct API call: ${combinedError})`,
         warning: `Jira blocked direct API creation (${jiraResp.status}) for ${resolvedProjectKey}: ${combinedError}`,
         payload: {
           projectKey: resolvedProjectKey,

@@ -942,6 +942,14 @@
           return;
         }
 
+        if (resp.ok && data.ok && data.preparedOnly) {
+          showBanner(
+            data.message || `Prepared Jira bug payload for project ${jiraProjectKey} | Summary: ${resolvedSummary}.`,
+            'neutral'
+          );
+          return;
+        }
+
         showBanner(
           data.error || `Jira did not create the issue (status ${resp.status}). Check your Jira Base URL, project key (${jiraProjectKey}), and API token.`,
           'error'
