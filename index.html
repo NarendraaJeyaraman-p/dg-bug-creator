@@ -425,15 +425,23 @@
           if ($('reportOutput')) {
             $('reportOutput').value = data.report;
           }
+          if (data.team && $('assignedTeamInput') && !$('assignedTeamInput').value.trim()) {
+            $('assignedTeamInput').value = data.team;
+          }
+          if (data.assignee && $('assignedAssigneeInput') && !$('assignedAssigneeInput').value.trim()) {
+            $('assignedAssigneeInput').value = data.assignee;
+          }
           appState.lastMatchedRuleId = data.matchedRuleId || null;
 
           if ($('reportSourceBadge')) {
             $('reportSourceBadge').textContent =
               data.source === 'memory-rule'
                 ? 'Matched Memory Rule'
-                : data.source === 'openai'
-                  ? 'AI Formatted'
-                  : 'Structured Draft';
+                : data.source === 'gemini'
+                  ? 'Gemini Formatted'
+                  : data.source === 'openai'
+                    ? 'AI Formatted'
+                    : 'Structured Draft';
           }
 
           setStatus('Tentative bug report generated.', 'success');
