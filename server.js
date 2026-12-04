@@ -692,6 +692,15 @@ function buildFieldCandidates(fieldsMeta, { environment, team }) {
 
   if (teamField?.id && teamClean) {
     const teamShort = teamClean.replace(/\s*\([^)]*\)\s*/g, '').trim();
+    const teamSlug = teamClean
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    candidates.push({
+      label: `${teamField.id} { value: ${teamClean} }`,
+      fields: {
+        [teamField.id]: { value: teamClean }
+      }
+    });
     candidates.push({
       label: `${teamField.id} { name: ${teamClean} }`,
       fields: {
@@ -699,12 +708,18 @@ function buildFieldCandidates(fieldsMeta, { environment, team }) {
       }
     });
     candidates.push({
-      label: `${teamField.id} { value: ${teamClean} }`,
+      label: `${teamField.id} { id: ${teamClean} }`,
       fields: {
-        [teamField.id]: { value: teamClean }
+        [teamField.id]: { id: teamClean }
       }
     });
     if (teamShort && teamShort !== teamClean) {
+      candidates.push({
+        label: `${teamField.id} { value: ${teamShort} }`,
+        fields: {
+          [teamField.id]: { value: teamShort }
+        }
+      });
       candidates.push({
         label: `${teamField.id} { name: ${teamShort} }`,
         fields: {
@@ -712,9 +727,36 @@ function buildFieldCandidates(fieldsMeta, { environment, team }) {
         }
       });
     }
+    if (teamSlug) {
+      candidates.push({
+        label: `${teamField.id} { value: ${teamSlug} }`,
+        fields: {
+          [teamField.id]: { value: teamSlug }
+        }
+      });
+    }
   }
 
   return candidates;
+}
+
+// Build clean Jira labels from selected platforms and environment
+function buildIssueLabels(platforms = [], environment = 'Stage') {
+  const labels = [];
+  const platArr = Array.isArray(platforms) ? platforms : [];
+  platArr.forEach((p) => {
+    const lower = String(p || '').toLowerCase().trim();
+    if (lower === 'web') labels.push('DG_Web', 'Web');
+    else if (lower === 'ios') labels.push('DG_iOS', 'iOS');
+    else if (lower === 'android') labels.push('DG_Android', 'Android');
+    else if (lower === 'api') labels.push('DG_API', 'API');
+    else if (lower) labels.push(String(p).trim().replace(/\s+/g, '_'));
+  });
+  const envClean = String(environment || '').trim().replace(/\s+/g, '_');
+  if (envClean) {
+    labels.push(`Env_${envClean}`);
+  }
+  return Array.from(new Set(labels));
 }
 
 // Upload screenshot or evidence buffers directly to a created Jira issue
@@ -918,6 +960,10 @@ app.post('/api/jira/create-bug', async (req, res) => {
       assignee = '',
       priority = 'P2 (Medium)',
       environment = 'Stage',
+      includeNotes = 'false',
+      optionalNote = '',
+      parentKey = '',
+      affectedVersion = '',
       jiraBaseUrl = '',
       jiraProjectKey = 'DSE',
       jiraUsername = '',
@@ -950,6 +996,26 @@ app.post('/api/jira/create-bug', async (req, res) => {
     const cleanBase = resolvedBaseUrl.replace(/\/+$/, '');
     const auth = Buffer.from(`${resolvedUsername}:${resolvedToken}`).toString('base64');
 
+    let finalDescriptionText = String(description || summary || '').trim();
+    const shouldIncludeNotes = String(includeNotes).toLowerCase() === 'true' || includeNotes === true;
+    const cleanOptionalNote = String(optionalNote || '').trim();
+    if (finalDescriptionText && (shouldIncludeNotes || cleanOptionalNote) && !/\*\s*\*\*Notes:\*\*/i.test(finalDescriptionText)) {
+      const noteBlock = ['- **Notes:**'];
+      if (cleanOptionalNote) noteBlock.push(`  - **Note:** ${cleanOptionalNote}`);
+      if (shouldIncludeNotes) {
+        noteBlock.push(
+          '  - **Note-1:** Note which platforms reproduce the issue and whether any platform behaves as expected.',
+          '  - **Note-2:** Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
+          '  - **Note-3:** Check signed-in vs. guest state, active store context, and relevant network or console responses.'
+        );
+      }
+      finalDescriptionText = `${finalDescriptionText}\n${noteBlock.join('\n')}`;
+    }
+
+    const labels = buildIssueLabels(parsedPlatforms, environment);
+    const cleanParentKey = String(parentKey || '').trim();
+    const cleanAffectedVersion = String(affectedVersion || '').trim();
+
     const baseFields = {
       project: { key: resolvedProjectKey },
       summary,
@@ -963,13 +1029,23 @@ app.post('/api/jira/create-bug', async (req, res) => {
             content: [
               {
                 type: 'text',
-                text: description || summary
+                text: finalDescriptionText
               }
             ]
           }
         ]
       }
     };
+
+    if (labels.length > 0) {
+      baseFields.labels = labels;
+    }
+    if (cleanParentKey) {
+      baseFields.parent = { key: cleanParentKey };
+    }
+    if (cleanAffectedVersion) {
+      baseFields.versions = [{ name: cleanAffectedVersion }];
+    }
 
     const assigneeField = await resolveJiraAssigneeField(cleanBase, auth, assignee);
     if (assigneeField) {
@@ -1039,6 +1115,9 @@ app.post('/api/jira/create-bug', async (req, res) => {
         url: `${cleanBase}/browse/${jiraData.key}`,
         team,
         assignee,
+        labels,
+        parentKey: cleanParentKey || null,
+        affectedVersion: cleanAffectedVersion || null,
         priority,
         attachments: attachmentSummary.uploaded,
         attachmentErrors: attachmentSummary.errors

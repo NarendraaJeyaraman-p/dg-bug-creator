@@ -194,6 +194,22 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
+              <label for="jiraParentKeyInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Parent Issue Key (Optional)
+              </label>
+              <input id="jiraParentKeyInput" type="text" placeholder="e.g. DSE-35396"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+            </div>
+            <div>
+              <label for="jiraAffectedVersionInput" class="block text-xs font-medium text-slate-300 mb-1">
+                Affected Version (Optional)
+              </label>
+              <input id="jiraAffectedVersionInput" type="text" placeholder="e.g. Stage"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-amber-400" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
               <label for="jiraUsernameInput" class="block text-xs font-medium text-slate-300 mb-1">
                 Jira Email / Username
               </label>
@@ -430,7 +446,7 @@
 
       async function handleCreateJiraBug() {
         const observation = ($('observationInput')?.value || '').trim();
-        const reportText = ($('reportOutput')?.value || '').trim();
+        let reportText = ($('reportOutput')?.value || '').trim();
         if (!observation && !reportText) {
           setStatus('Generate or enter a bug report before clicking Create.', 'error');
           return;
@@ -441,11 +457,29 @@
         const priority = ($('jiraPrioritySelect')?.value || 'P2 (Medium)').trim();
         const environment = ($('environmentSelect')?.value || 'Stage').trim();
         const platforms = getSelectedPlatforms();
+        const includeNotes = Boolean($('includeNotesCheckbox')?.checked);
+        const optionalNote = ($('optionalNoteInput')?.value || '').trim();
         const jiraBaseUrl = ($('jiraBaseUrlInput')?.value || '').trim();
         const jiraProjectKey = ($('jiraProjectKeyInput')?.value || 'DSE').trim();
+        const jiraParentKey = ($('jiraParentKeyInput')?.value || '').trim();
+        const jiraAffectedVersion = ($('jiraAffectedVersionInput')?.value || '').trim();
         const jiraUsername = ($('jiraUsernameInput')?.value || '').trim();
         const jiraApiToken = ($('jiraApiTokenInput')?.value || '').trim();
         const summaryText = extractSummaryFromReport(reportText, observation);
+
+        if (reportText && (includeNotes || optionalNote) && !/\*\s*\*\*Notes:\*\*/i.test(reportText)) {
+          const noteLines = ['- **Notes:**'];
+          if (optionalNote) noteLines.push(`  - **Note:** ${optionalNote}`);
+          if (includeNotes) {
+            noteLines.push(
+              '  - **Note-1:** Note which platforms reproduce the issue and whether any platform behaves as expected.',
+              '  - **Note-2:** Compare Stage vs. Stage2 and AI Store (9800, 11817, 9822, 21456) vs. Omni Store (6993, 3178, 10300) context.',
+              '  - **Note-3:** Check signed-in vs. guest state, active store context, and relevant network or console responses.'
+            );
+          }
+          reportText = `${reportText}\n${noteLines.join('\n')}`;
+          if ($('reportOutput')) $('reportOutput').value = reportText;
+        }
 
         const screenshotFiles = Array.from($('bugScreenshotsInput')?.files || []);
         const evidenceFiles = Array.from($('bugEvidenceFilesInput')?.files || []);
@@ -459,6 +493,10 @@
         formData.append('priority', priority);
         formData.append('environment', environment);
         formData.append('platforms', JSON.stringify(platforms));
+        formData.append('includeNotes', String(includeNotes));
+        formData.append('optionalNote', optionalNote);
+        formData.append('parentKey', jiraParentKey);
+        formData.append('affectedVersion', jiraAffectedVersion);
         formData.append('jiraBaseUrl', jiraBaseUrl);
         formData.append('jiraProjectKey', jiraProjectKey);
         formData.append('jiraUsername', jiraUsername);
