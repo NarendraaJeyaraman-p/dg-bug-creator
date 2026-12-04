@@ -463,26 +463,11 @@ function buildFallbackReport({
     .filter(Boolean);
 
   const lines = [
-    `### Bug: DG WEB & APP(${platformList})- ${resolvedTitle}`,
-    '',
     '- **Build:**',
     `  - Web: ${builds.web || environment}`,
     `  - iOS: ${builds.ios || `Latest ${environment} build`}`,
     `  - Android: ${builds.android || `Latest ${environment} build`}`,
     `- **Environment:** ${environment}`,
-    `- **Platforms:** ${platformList}`,
-    '- **Test Configuration:**',
-    `  - Store: ${storeLine}`
-  ];
-
-  if (resolvedTeam && String(resolvedTeam).trim()) {
-    lines.push(`- **Team:** ${String(resolvedTeam).trim()}`);
-  }
-  if (resolvedAssignee && String(resolvedAssignee).trim()) {
-    lines.push(`- **Assignee:** ${String(resolvedAssignee).trim()}`);
-  }
-
-  lines.push(
     '- **Detailed Description:**',
     `  - ${detailedDescription}`,
     '- **Steps to Reproduce:**',
@@ -491,7 +476,7 @@ function buildFallbackReport({
     `  - ${expectedResult}`,
     '- **Actual Result:**',
     `  - ${actualResult}`
-  );
+  ];
 
   if (includeNotes || cleanNote) {
     lines.push('- **Notes:**');
@@ -652,7 +637,7 @@ async function resolveJiraAssigneeField(cleanBase, auth, assigneeInput) {
 
 // Build candidate field sets for Bug Environment and TeamName
 function buildFieldCandidates(fieldsMeta, { environment, team }) {
-  const envField = fieldsMeta.find((f) =>
+  const envFields = fieldsMeta.filter((f) =>
     /bug\s*environment/i.test(String(f.name || ''))
   );
   const teamField = fieldsMeta.find((f) =>
@@ -665,7 +650,8 @@ function buildFieldCandidates(fieldsMeta, { environment, team }) {
 
   const candidates = [];
 
-  if (envField?.id) {
+  for (const envField of envFields) {
+    if (!envField?.id) continue;
     candidates.push({
       label: `${envField.id} array { value: ${envUpper} }`,
       fields: {
@@ -685,9 +671,21 @@ function buildFieldCandidates(fieldsMeta, { environment, team }) {
       }
     });
     candidates.push({
+      label: `${envField.id} object { value: ${envTitle} }`,
+      fields: {
+        [envField.id]: { value: envTitle }
+      }
+    });
+    candidates.push({
       label: `${envField.id} string ${envUpper}`,
       fields: {
         [envField.id]: envUpper
+      }
+    });
+    candidates.push({
+      label: `${envField.id} string ${envTitle}`,
+      fields: {
+        [envField.id]: envTitle
       }
     });
   }
@@ -980,6 +978,9 @@ app.post('/api/jira/create-bug', async (req, res) => {
 
     const fieldsMeta = await fetchJiraFields(cleanBase, auth);
     const candidates = buildFieldCandidates(fieldsMeta, { environment, team });
+    const envOnlyFieldSets = candidates
+      .filter((item) => !/team/i.test(item.label))
+      .map((item) => item.fields);
 
     const payloadsToTry = [
       {
@@ -988,14 +989,12 @@ app.post('/api/jira/create-bug', async (req, res) => {
           ...candidates.reduce((acc, item) => ({ ...acc, ...item.fields }), {})
         }
       },
-      {
+      ...envOnlyFieldSets.map((envFields) => ({
         fields: {
           ...baseFields,
-          ...candidates
-            .filter((item) => !/team/i.test(item.label))
-            .reduce((acc, item) => ({ ...acc, ...item.fields }), {})
+          ...envFields
         }
-      },
+      })),
       {
         fields: baseFields
       }
